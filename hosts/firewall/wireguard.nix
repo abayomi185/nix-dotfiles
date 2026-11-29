@@ -22,9 +22,16 @@ in {
   # them in parallel after network is online; wg-quick then tries to resolve
   # the endpoint hostname before Unbound has bound :53 and fails with
   # "Name or service not known". Make DNS readiness a hard prerequisite.
+  #
+  # Ordering alone isn't enough: Unbound counts as started before WAN DHCP
+  # completes, so resolution can still fail at boot. Retry until it works.
   systemd.services.wg-quick-wg0 = {
     after = ["unbound.service"];
     wants = ["unbound.service"];
+    serviceConfig = {
+      Restart = "on-failure";
+      RestartSec = 10;
+    };
   };
 
   networking.wg-quick.interfaces.wg0 = {
