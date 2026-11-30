@@ -36,7 +36,7 @@
   };
 
   # Journal grew to 2.2G unbounded on the 24G root disk.
-  services.journald.extraConfig = "SystemMaxUse=500M";
+  services.journald.extraConfig = "SystemMaxUse=1G";
 
   # ── Boot ───────────────────────────────────────────────────────────────
   # UEFI grub, matching the other Proxmox VMs (knodes). The VM must use OVMF.
