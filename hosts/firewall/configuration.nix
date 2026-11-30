@@ -24,6 +24,9 @@
     settings = {
       experimental-features = ["nix-command" "flakes"];
       auto-optimise-store = true;
+      # Deploys build on this 24G disk; GC mid-build when free space runs low.
+      min-free = 1024 * 1024 * 1024;
+      max-free = 4 * 1024 * 1024 * 1024;
     };
     gc = {
       automatic = true;
