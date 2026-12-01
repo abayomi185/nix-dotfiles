@@ -69,6 +69,7 @@
       done
       [ -n "$uplink" ] || warn "uplink NIC ${uplinkMac} not found"
       ip -brief address show type bridge | indent
+      echo "    (vmbr2 has no ports of its own: DOWN until a guest attaches)"
 
       section "Virtualisation"
       if [ -e /dev/kvm ]; then
@@ -139,8 +140,13 @@
       fi
 
       section "Firmware boot entries"
+      # Disk entries only, cut to the ESP's partition GUID: the SN5100's and
+      # the Kingston's both read `UEFI OS`.
       if [ -d /sys/firmware/efi/efivars ]; then
-        efibootmgr | indent || warn "efibootmgr failed"
+        efibootmgr | grep -E '^Boot(Current|Order)|HD\(' \
+          | sed -E 's/(HD\([0-9]+,GPT,[0-9a-f-]+).*/\1)/' | indent || warn "efibootmgr failed"
+        lsblk -no PARTUUID,PATH /dev/disk/by-partlabel/disk-main-esp 2>/dev/null \
+          | sed 's/^/    this ESP: /' || true
       else
         warn "not booted through UEFI"
       fi
