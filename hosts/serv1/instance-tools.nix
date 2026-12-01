@@ -110,9 +110,14 @@
       pkgs.util-linux
     ];
     text = ''
+      force=false
+      if [ "''${1:-}" = --force ]; then
+        force=true
+        shift
+      fi
       if [ $# -lt 2 ]; then
         cat >&2 <<'EOF'
-      usage: serv1-import-disk <source> <instance> [fuidshift range…]
+      usage: serv1-import-disk [--force] <source> <instance> [fuidshift range…]
 
       Copies a Proxmox guest disk into an existing, stopped Incus instance.
         source    an LV as vg/lv (e.g. pve/vm-701-disk-1), or a raw image file
@@ -126,6 +131,7 @@
       source=$1
       name=$2
       shift 2
+      [ "$(id -u)" = 0 ] || { echo "serv1-import-disk: must run as root" >&2; exit 1; }
 
       exec > >(tee -a /var/log/serv1-import-disk.log) 2>&1
       log() {
@@ -138,6 +144,10 @@
 
       instance=$(incus query "/1.0/instances/$name") || die "no such instance"
       [ "$(jq -r .status <<<"$instance")" = Stopped ] || die "instance is not stopped"
+      # Incus sets this on first start: the instance has its own state now.
+      if [ "$(jq -r '.config["volatile.last_state.power"] // empty' <<<"$instance")" != "" ] && ! $force; then
+        die "instance has run under Incus; importing would overwrite it (--force to do it anyway)"
+      fi
       type=$(jq -r .type <<<"$instance")
       pool=$(incus query "/1.0/storage-pools/$(jq -r .expanded_devices.root.pool <<<"$instance")")
       [ "$(jq -r .driver <<<"$pool")" = zfs ] || die "only zfs storage pools are supported"
