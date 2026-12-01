@@ -19,7 +19,7 @@ disks. The USB trial stick imports it too.
 | `hardware-configuration.nix` | kernel modules, microcode |
 | `networking.nix` | `vmbr0` (10.1.5.12, X520 by MAC), `vmbr2` (10.0.7.1), firewall backend |
 | `storage-base.nix` | LVM never auto-activates, ZFS imports only named pools |
-| `gpu.nix` | NVIDIA 595.71.05 open driver, persistenced, 100 W cap |
+| `gpu.nix` | RTX 3090 bound to vfio-pci for knode6; no host GPU driver |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
 | `instance-tools.nix` | `yhld-serv1.instances` option, `yhld-serv1-instances`, `yhld-serv1-import-disk` |
 
@@ -132,6 +132,17 @@ yhld-serv1-instances diff              # declared vs live
 yhld-serv1-instances apply knode3      # create if missing, else update
 yhld-serv1-import-disk pve/vm-703-disk-1 knode3   # copy the Proxmox disk in
 incus start knode3
+```
+
+knode6 is new rather than imported: create it, boot a NixOS installer ISO
+in it, then install `.#knode6` over SSH with nixos-anywhere
+(`hosts/knode/README.md`):
+
+```sh
+yhld-serv1-instances apply knode6
+incus config device add knode6 installer disk source=/root/nixos-minimal.iso boot.priority=10
+incus start knode6 --console
+# after nixos-anywhere: incus config device remove knode6 installer
 ```
 
 `yhld-serv1-import-disk` copies with `dd`, checks with `cmp`, and refuses an

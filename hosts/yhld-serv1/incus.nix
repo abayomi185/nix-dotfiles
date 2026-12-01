@@ -35,21 +35,4 @@
 
   # PCI passthrough (`pci` devices) rebinds the device to vfio-pci at start.
   boot.kernelModules = ["vfio-pci"];
-
-  # Lets raw.idmap pass uid 1001 and gid 100 (owner of the shared data)
-  # straight through to machine-learning.
-  users.users.root = {
-    subUidRanges = [
-      {
-        startUid = 1001;
-        count = 1;
-      }
-    ];
-    subGidRanges = [
-      {
-        startGid = 100;
-        count = 1;
-      }
-    ];
-  };
 }

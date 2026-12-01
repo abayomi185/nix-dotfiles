@@ -109,15 +109,15 @@
       fi
 
       section "GPU"
-      if command -v nvidia-smi >/dev/null; then
-        if nvidia-smi --query-gpu=name,driver_version,power.draw --format=csv,noheader | indent; then
-          ok "nvidia-smi"
+      # Held by vfio-pci for knode6 (gpu.nix).
+      for address in 0000:81:00.0 0000:81:00.1; do
+        driver=$(basename "$(readlink "/sys/bus/pci/devices/$address/driver" 2>/dev/null)" 2>/dev/null || true)
+        if [ "$driver" = vfio-pci ]; then
+          ok "$address on vfio-pci"
         else
-          warn "nvidia-smi failed"
+          warn "$address on ''${driver:-no driver}, expected vfio-pci"
         fi
-      else
-        warn "nvidia-smi not installed"
-      fi
+      done
 
       section "ZFS"
       if [ -e /sys/module/zfs/version ]; then
@@ -333,8 +333,8 @@ in {
   services.getty.autologinUser = "root";
 
   # ── Install ─────────────────────────────────────────────────────────────
-  # The trial runs with Proxmox off, and with it the only x86_64 builder; the
-  # NVIDIA driver is not on cache.nixos.org either. So the stick carries the
+  # The trial runs with Proxmox off, and with it the only x86_64 builder; not
+  # all of the system is on cache.nixos.org. So the stick carries the
   # installed system and installs it without network.
   system.extraDependencies = [installedSystem];
 
