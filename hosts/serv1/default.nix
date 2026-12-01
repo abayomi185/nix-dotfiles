@@ -39,6 +39,9 @@ in
             configuration = {
               imports = core;
               virtualisation.incus.socketActivation = true;
+              # Socket activation drops incus-startup, whose ExecStop is what
+              # shuts guests down cleanly on reboot.
+              systemd.services.incus-startup.wantedBy = ["incus.service"];
             };
           };
         }
