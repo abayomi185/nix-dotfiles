@@ -12,6 +12,8 @@
     "w-projek"
     "h-projek"
     "s-projek"
+    "m-projek"
+    "oss-projek"
     "nix-dotfiles.wt"
     "nix-dotfiles/.claude"
     "nix-secrets.wt"
