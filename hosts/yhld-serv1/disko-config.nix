@@ -27,8 +27,11 @@
               mountpoint = "/";
             };
           };
+          # Not 100%: the whole layout (889G) fits the 931G Kingston, so the
+          # host can move there once Proxmox is gone and free the SN5100
+          # (homelab runbook, "Moving to the Kingston").
           zfs = {
-            size = "100%";
+            size = "760G";
             content = {
               type = "zfs";
               pool = "ssd";
