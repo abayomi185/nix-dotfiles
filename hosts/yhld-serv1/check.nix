@@ -1,6 +1,6 @@
 # `yhld-serv1-check`: read-only report on the hardware and on what the host
 # holds. Exits 1 if a guest disk on the Kingston is active or a pool other
-# than `ssd` is imported; every WARN is a finding to look at.
+# than `yhlp-gues1` is imported; every WARN is a finding to look at.
 {
   config,
   pkgs,
@@ -111,13 +111,13 @@
         warn "module not loaded"
       fi
       for pool in $(zpool list -H -o name 2>/dev/null || true); do
-        if [ "$pool" = ssd ]; then
-          zpool status -x ssd | indent
+        if [ "$pool" = yhlp-gues1 ]; then
+          zpool status -x yhlp-gues1 | indent
         else
           fail "unexpected pool imported: $pool"
         fi
       done
-      zpool list -H -o name ssd >/dev/null 2>&1 || warn "pool ssd not imported"
+      zpool list -H -o name yhlp-gues1 >/dev/null 2>&1 || warn "pool yhlp-gues1 not imported"
 
       section "Disks"
       lsblk -o NAME,TRAN,RO,SIZE,MODEL,FSTYPE,MOUNTPOINTS | indent

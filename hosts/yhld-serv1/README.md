@@ -17,9 +17,9 @@ Not deployed yet. Installing touches only the WD Blue SN5100; the Kingston
 | `networking.nix` | `vmbr0` (10.1.5.12, X520 by MAC), `vmbr2` (10.0.7.1), firewall backend |
 | `gpu.nix` | RTX 3090 bound to vfio-pci for a later GPU VM; no host GPU driver |
 | `check.nix` | `yhld-serv1-check`, a read-only hardware and state report |
-| `disko-config.nix` | SN5100: ESP, ext4 root, ZFS pool `ssd`; 889G in all, so it fits the Kingston later |
+| `disko-config.nix` | SN5100: ESP, ext4 root, ZFS pool `yhlp-gues1`; 889G in all, so it fits the Kingston later |
 | `storage-base.nix` | Proxmox LVs never activate, ZFS imports only named pools |
-| `guest-pool.nix` | imports `ssd`, Incus pool on `ssd/incus`, ZFS scrub |
+| `guest-pool.nix` | imports `yhlp-gues1`, Incus pool on `yhlp-gues1/incus`, ZFS scrub |
 | `storage.nix` | data disks by UUID, btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202 |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
@@ -95,7 +95,7 @@ powering off, or the first boot on the box refuses a pool last imported
 under the installer's host ID:
 
 ```sh
-ssh root@livecd.internal.yomitosh.media 'umount -R /mnt && zpool export ssd && poweroff'
+ssh root@livecd.internal.yomitosh.media 'umount -R /mnt && zpool export yhlp-gues1 && poweroff'
 ```
 
 Don't boot the installed system in the VM: it would take `pve`'s address.

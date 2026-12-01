@@ -34,7 +34,7 @@
             size = "760G";
             content = {
               type = "zfs";
-              pool = "ssd";
+              pool = "yhlp-gues1";
             };
           };
         };
@@ -42,7 +42,7 @@
     };
 
     # Guest storage. Imported by name in storage.nix; nothing is mounted.
-    zpool.ssd = {
+    zpool."yhlp-gues1" = {
       type = "zpool";
       options = {
         ashift = "12";
