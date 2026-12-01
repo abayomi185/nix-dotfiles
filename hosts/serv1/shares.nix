@@ -1,0 +1,326 @@
+# NAS on the host: NFS, SMB/Time Machine and FTP, ported from
+# hosts/lxc/network-share (CT 202) with the same paths, exports and shares.
+# The host also takes over that container's addresses and name, so k8s PVs,
+# NFS mounts and Time Machine clients need no change.
+{lib, ...}: let
+  externalSubnet = "10.1.5.0/24";
+  clusterSubnet = "10.0.7.0/24";
+  vpsWireguardIp = "10.13.13.1";
+
+  # Name clients know the shares by (mDNS, NetBIOS, WSD).
+  shareName = "network-share";
+
+  timeMachineDir = "/mnt/mofp0/backups/TimeMachine";
+  sharedDataDir = "/mnt/mofp0/data";
+  nasYomDir = "/mnt/mofp0/data/NAS-YOM";
+  nasYomFtpDir = "/mnt/mofp0/data/NAS-YOM/FTP";
+  kubernetesConfigsDir = "/mnt/mofp0/kubernetes/home-cluster/configs";
+  kubernetesDataDir = "/mnt/mofp0/kubernetes/home-cluster/data";
+  swarmConfigDir = "/mnt/mospeed/swarm-config";
+  gamesDir = "/mnt/mospeed/Games";
+  swarmDataDir = "/mnt/mopower/swarm-data";
+  jellyfinDir = "/mnt/mopower/swarm-data/jellyfin";
+
+  nfsExportOptions = "rw,sync,no_subtree_check,no_root_squash";
+  mkNfsExport = path:
+    "${path} "
+    + lib.concatMapStringsSep " " (subnet: "${subnet}(${nfsExportOptions})") [
+      externalSubnet
+      clusterSubnet
+      vpsWireguardIp
+    ];
+
+  recycle = {
+    "recycle:repository" = ".recycle/%U";
+    "recycle:keeptree" = "yes";
+    "recycle:versions" = "yes";
+    "recycle:touch" = "yes";
+    "recycle:touch_mtime" = "no";
+    "recycle:directory_mode" = "0777";
+    "recycle:subdir_mode" = "0700";
+    "recycle:exclude" = "";
+    "recycle:exclude_dir" = "";
+    "recycle:maxsize" = "0";
+    "vfs objects" = "recycle catia fruit streams_xattr";
+  };
+
+  # Never serve the empty mountpoints on the boot disk if a data disk is missing.
+  needsDataDisks.unitConfig.RequiresMountsFor = ["/mnt/mofp0" "/mnt/mospeed" "/mnt/mopower"];
+
+  sharePorts = {
+    allowedTCPPorts = [
+      # NFS: rpcbind, nfsd, statd, lockd, mountd
+      111
+      2049
+      4000
+      4001
+      4002
+      # SMB, WSD
+      139
+      445
+      5357
+      # FTP: control, data
+      2020
+      2121
+    ];
+    allowedUDPPorts = [
+      # NFS
+      111
+      2049
+      4000
+      4001
+      4002
+      # NetBIOS, WSD, mDNS
+      137
+      138
+      3702
+      5353
+    ];
+    # FTP passive
+    allowedTCPPortRanges = [
+      {
+        from = 10000;
+        to = 10100;
+      }
+    ];
+  };
+in {
+  # ── Addresses ───────────────────────────────────────────────────────────
+  # CT 202's addresses, as secondaries after the host's own.
+  systemd.network.networks = {
+    "20-vmbr0".address = lib.mkAfter ["10.1.5.124/24"];
+    "20-vmbr2".address = lib.mkAfter ["10.0.7.202/24"];
+  };
+
+  networking.firewall.interfaces = {
+    vmbr0 = sharePorts;
+    vmbr2 = sharePorts;
+  };
+
+  systemd.services = {
+    nfs-server = needsDataDisks;
+    samba-smbd = needsDataDisks;
+    vsftpd = needsDataDisks;
+  };
+
+  # ── Users ───────────────────────────────────────────────────────────────
+  # IDs match network-share so file ownership carries over.
+  # Passwords are set by hand (see README).
+  users.groups.users.gid = 100;
+  users.users.sambayom = {
+    uid = 1001;
+    group = "users";
+    isSystemUser = true;
+  };
+  users.users.ftpyom = {
+    uid = 1002;
+    group = "users";
+    isSystemUser = true; # Do not create a home directory
+  };
+
+  # ── NFS ─────────────────────────────────────────────────────────────────
+  services.nfs.server = {
+    enable = true;
+    nproc = 16;
+    # Fixed NFSv3 side-service ports so the firewall can allow them.
+    statdPort = 4000;
+    lockdPort = 4001;
+    mountdPort = 4002;
+    exports = ''
+      ${mkNfsExport swarmConfigDir}
+      ${mkNfsExport swarmDataDir}
+      ${mkNfsExport nasYomDir}
+      ${mkNfsExport kubernetesConfigsDir}
+      ${mkNfsExport kubernetesDataDir}
+    '';
+  };
+
+  # ── SMB / Time Machine ──────────────────────────────────────────────────
+  services.avahi = {
+    enable = true;
+    # Time Machine clients look the server up by this name.
+    hostName = shareName;
+    # 5353 is opened per interface above.
+    openFirewall = false;
+    allowInterfaces = ["vmbr0"];
+    publish = {
+      enable = true;
+      userServices = true;
+    };
+    extraServiceFiles = {
+      smb = ''
+        <?xml version="1.0" standalone='no'?><!--*-nxml-*-->
+        <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+        <service-group>
+          <name replace-wildcards="yes">%h</name>
+
+          <service>
+            <type>_adisk._tcp</type>
+            <port>445</port>
+            <txt-record>sys=adVF=0x100</txt-record>
+            <txt-record>dk0=adVN=TimeMachine,adVF=0x82</txt-record>
+          </service>
+
+          <service>
+            <type>_smb._tcp</type>
+            <port>445</port>
+          </service>
+
+          <service>
+            <type>_device-info._tcp</type>
+            <port>0</port>
+            <txt-record>model=RackMac</txt-record>
+          </service>
+
+          <service>
+            <type>_timemachine._tcp</type>
+            <port>445</port>
+          </service>
+        </service-group>
+      '';
+    };
+  };
+
+  services.samba = {
+    enable = true;
+    winbindd.enable = false;
+    settings = {
+      global = {
+        "workgroup" = "WORKGROUP";
+        "netbios name" = shareName;
+        "server string" = "%h server";
+        "dns proxy" = "no";
+        "security" = "user";
+        "logging" = "syslog";
+        "unix password sync" = "yes";
+        "pam password change" = "yes";
+        "socket options" = "TCP_NODELAY IPTOS_LOWDELAY";
+        "load printers" = "no";
+        "disable spoolss" = "yes";
+        "printing" = "bsd";
+        "printcap name" = "/dev/null";
+        "unix extensions" = "no";
+        # Permissions
+        "create mask" = "0660";
+        "force create mode" = "0660";
+        "directory mask" = "0770";
+        "force directory mode" = "0770";
+        #
+        "use sendfile" = "yes";
+        "aio read size" = "16384";
+        "aio write size" = "16384";
+        # Apple specific config options
+        "vfs objects" = "catia fruit streams_xattr";
+        "fruit:aapl" = "yes";
+        "fruit:model" = "RackMac"; # https://askubuntu.com/a/1379614
+        "fruit:encoding" = "native";
+        "fruit:metadata" = "stream";
+        "spotlight backend" = "noindex";
+        # Extra options
+        "min receivefile size" = "16384";
+        "max connections" = "65535";
+        "max open files" = "65535";
+        "server min protocol" = "SMB3_02"; # For iOS
+        "acl allow execute always" = "yes";
+      };
+
+      "TimeMachine" = {
+        "comment" = "TimeMachine backups";
+        "path" = timeMachineDir;
+        "read only" = "no";
+        "valid users" = "sambayom";
+        "inherit acls" = "yes";
+        "store dos attributes" = "no";
+        "vfs objects" = "catia fruit streams_xattr";
+        "fruit:time machine" = "yes";
+        "fruit:time machine max size" = "2560 G";
+        # Permissions
+        "force group" = "users";
+        "create mask" = "0664";
+        "force create mode" = "0664";
+        "directory mask" = "0775";
+        "force directory mode" = "0775";
+        "hide special files" = "yes";
+      };
+
+      "Jellyfin" =
+        recycle
+        // {
+          "comment" = "Plex is not viable";
+          "path" = jellyfinDir;
+          "read only" = "no";
+          "inherit acls" = "yes";
+          "store dos attributes" = "no";
+          # Permissions
+          "create mask" = "0660";
+          "force create mode" = "0660";
+          "directory mask" = "0770";
+          "force directory mode" = "0770";
+          "hide special files" = "yes";
+          "force group" = "users";
+        };
+
+      "Games" =
+        recycle
+        // {
+          "comment" = "Games & Windows";
+          "path" = gamesDir;
+          "read only" = "no";
+          "inherit acls" = "yes";
+          "inherit permissions" = "yes";
+          # Permissions
+          "create mask" = "0664";
+          "force create mode" = "0664";
+          "directory mask" = "0775";
+          "force directory mode" = "0775";
+          "hide special files" = "yes";
+          "force group" = "users";
+        };
+
+      "SharedData" =
+        recycle
+        // {
+          "comment" = "Main";
+          "path" = sharedDataDir;
+          "read only" = "no";
+          "inherit acls" = "yes";
+          "inherit permissions" = "yes";
+          # Permissions
+          "create mask" = "0660";
+          "force create mode" = "0660";
+          "directory mask" = "0770";
+          "force directory mode" = "0770";
+          "hide special files" = "yes";
+          "force group" = "users";
+        };
+    };
+  };
+  # For Windows
+  services.samba-wsdd = {
+    enable = true;
+    hostname = shareName;
+  };
+
+  # ── FTP (Sony camera transfers) ─────────────────────────────────────────
+  security.pam.services.vsftpd.enable = true;
+  services.vsftpd = {
+    enable = true;
+    localRoot = nasYomFtpDir;
+    writeEnable = true;
+    localUsers = true;
+    chrootlocalUser = true;
+    allowWriteableChroot = true;
+    anonymousUploadEnable = false;
+    # See http://vsftpd.beasts.org/vsftpd_conf.html for options
+    extraConfig = ''
+      listen_port=2020
+      ftp_data_port=2121
+      local_umask=007
+      use_localtime=YES
+      xferlog_enable=YES
+      connect_from_port_20=YES
+      pasv_min_port=10000
+      pasv_max_port=10100
+    '';
+  };
+}
