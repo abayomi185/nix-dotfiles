@@ -169,6 +169,11 @@
         }
     );
 
+    # VM tests, run with 'nix build .#checks.x86_64-linux.<name>'
+    checks.x86_64-linux = {
+      serv1 = import ./hosts/serv1/test.nix {inherit inputs outputs;};
+    };
+
     # Formatter for your nix files, available through 'nix fmt'
     # Other options beside 'alejandra' include 'nixpkgs-fmt'
     formatter = forAllSystems (system: inputs.nixpkgs-stable.legacyPackages.${system}.alejandra);

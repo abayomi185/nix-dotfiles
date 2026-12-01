@@ -44,8 +44,8 @@ command and then starts any guest set to autostart.
 
 ## Build
 
-Everything is x86_64-linux, so it builds on `ml`. `ml` has no KVM: the disk
-image is assembled under emulation there (slow, but it works).
+Everything is x86_64-linux, so it builds on `ml`. `ml` has no KVM: the VM
+test and the disk image run under emulation there (slow, but they run).
 
 ```sh
 build() {
@@ -54,7 +54,15 @@ build() {
 }
 
 build .#nixosConfigurations.serv1.config.system.build.toplevel --no-link
+build .#checks.x86_64-linux.serv1 --no-link -L   # VM test, about 35 min
 ```
+
+The VM test (`test.nix`) boots two machines. `serv1` runs the installed
+modules with a test set of guests: bridge addresses, preseed on a ZFS pool,
+shares, `serv1-instances`, `serv1-import-disk` for a container and a VM
+disk, an NFS mount from a guest, reboots. `trial` runs the stick modules
+with NVMe, SCSI and USB disks: the read-only lock, `serv1-trial-check` and
+what `serv1-trial-install` refuses.
 
 ## USB trial stick
 
