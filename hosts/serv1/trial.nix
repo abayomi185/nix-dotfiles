@@ -339,7 +339,6 @@ in {
   system.extraDependencies = [installedSystem];
 
   environment.systemPackages = [
-    pkgs.efibootmgr
     serv1-trial-check
     serv1-trial-install
   ];
