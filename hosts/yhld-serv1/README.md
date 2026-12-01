@@ -66,7 +66,7 @@ qm create 990 --name yhld-serv1-install --onboot 0 \
 qm start 990
 ```
 
-Over SSH as root on the VM (its address is in the Proxmox UI), give the
+Over SSH as root on the VM (`livecd.internal.yomitosh.media`), give the
 SN5100 the name `disko-config.nix` uses; the VM sees it as `sda`:
 
 ```sh
@@ -87,8 +87,15 @@ system=$(build --no-link --print-out-paths $cfg.toplevel)
 nix copy --no-check-sigs \
   --from ssh-ng://ml@machine-learning.internal.yomitosh.media "$disko" "$system"
 nix run github:nix-community/nixos-anywhere -- \
-  --store-paths "$disko" "$system" --phases disko,install root@<VM address>
-ssh root@<VM address> poweroff
+  --store-paths "$disko" "$system" --phases disko,install root@livecd.internal.yomitosh.media
+```
+
+nixos-anywhere leaves `/mnt` mounted and the pool imported. Export it before
+powering off, or the first boot on the box refuses a pool last imported
+under the installer's host ID:
+
+```sh
+ssh root@livecd.internal.yomitosh.media 'umount -R /mnt && zpool export ssd && poweroff'
 ```
 
 Don't boot the installed system in the VM: it would take `pve`'s address.
@@ -107,13 +114,12 @@ ssh yom@10.1.5.12        # same address as pve: expect a host key warning
 sudo yhld-serv1-check
 ```
 
-A plain reboot goes back to Proxmox. At cutover, register the SN5100 and put
-it first:
+A plain reboot goes back to Proxmox. The firmware adds a `UEFI OS` entry for
+the SN5100's ESP by itself once it has booted from it; `yhld-serv1-check`
+shows which entry is which by partition GUID. At cutover, put it first:
 
 ```sh
-efibootmgr --create --disk /dev/disk/by-id/nvme-WD_Blue_SN5100_2TB_254578801216 \
-  --part 1 --label "Linux Boot Manager" --loader '\EFI\systemd\systemd-bootx64.efi'
-efibootmgr -o <new entry>,<Proxmox entry>,…
+efibootmgr -o <SN5100 entry>,<Kingston entry>,…
 ```
 
 ## Instances
