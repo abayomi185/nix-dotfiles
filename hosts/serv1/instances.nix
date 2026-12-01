@@ -40,6 +40,7 @@
     priority,
     nics,
     devices ? {},
+    backup ? true,
   }: {
     type = "virtual-machine";
     description = "Proxmox VM ${toString vmid}";
@@ -50,13 +51,16 @@
         "limits.memory" = memory;
       }
       // autostart priority
-      // exported;
+      // lib.optionalAttrs backup exported;
     devices = rootDisk disk // lib.mergeAttrsList nics // devices;
   };
 
   knode = vmid: priority: infraMac: clusterMac:
     vm {
       inherit vmid priority;
+      # Rebuildable from the flake; 3×64G exports would not fit on mocrucial.
+      # TODO(D7): k3s etcd snapshots to NFS instead.
+      backup = false;
       cpu = 8;
       memory = "16GiB";
       disk = "64GiB";
@@ -67,7 +71,8 @@
     };
 in {
   # Incus starts autostart guests as soon as its daemon is up
-  # (incus-startup.service only acts under socket activation), so the daemon
+  # (NixOS only wires incus-startup.service without socket activation, where
+  # it merely waits for the daemon), so the daemon
   # waits for what the guests use: machine-learning binds /mnt/mofp0 and the
   # k8s nodes mount the NFS exports. Ordering only: a missing data disk
   # delays the guests, it does not keep them down.
