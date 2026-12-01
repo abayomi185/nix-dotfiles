@@ -161,15 +161,20 @@
 
       # Proxmox LVs stay inactive (storage-base.nix): activate only this one,
       # and only if this run is what activated it, deactivate it afterwards.
+      # LVM cannot activate a thin volume read-only (its pool would have to
+      # be read-only too, which the kernel refuses), so the volume is locked
+      # at the block layer as soon as it exists.
       if [ -e "$source" ]; then
         device=$source
       else
         device=/dev/$source
         if [ ! -e "$device" ]; then
-          lvchange -ay -K "$source" || die "cannot activate $source"
+          lvchange -ay -K --config 'activation/read_only_volume_list=[]' "$source" \
+            || die "cannot activate $source"
           lv=$source
           udevadm settle
-          log "activated $source"
+          blockdev --setro "$device"
+          log "activated $source read-only"
         fi
       fi
 
