@@ -15,7 +15,7 @@
           description = "Root disk and daily snapshots; NICs are per instance";
           config = {
             "snapshots.schedule" = "@daily";
-            "snapshots.expiry" = "14d";
+            "snapshots.expiry" = "7d";
           };
           devices.root = {
             type = "disk";

@@ -101,7 +101,9 @@ in {
     # Ubuntu 24.04. Rootfs:
     #   serv1-import-disk /mnt/mospeed/images/250/vm-250-disk-0.raw machine-learning
     # eth1's static 10.0.7.250/24 is configured inside the guest.
-    # Not exported: the 507G rootfs does not fit on mocrucial.
+    # Not exported: the 507G rootfs does not fit on mocrucial. No scheduled
+    # snapshots either: a week of them on a rootfs this size and this busy
+    # could fill the single-disk guest pool.
     machine-learning = {
       type = "container";
       description = "Proxmox CT 250";
@@ -110,6 +112,7 @@ in {
           "limits.cpu" = "10";
           "limits.memory" = "64GiB";
           "security.nesting" = "true";
+          "snapshots.schedule" = "@never";
           # Owner of the shared data on the host; see `exports` below.
           "raw.idmap" = ''
             uid 1001 1001
