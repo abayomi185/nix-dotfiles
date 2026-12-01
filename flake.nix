@@ -298,7 +298,6 @@
         inherit inputs outputs;
         pNodeId = "6";
         pClusterAddress = "10.0.7.46";
-        pDataDiskDevice = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1";
         pK3sRole = "agent";
         pNodeLabels = ["yomitosh.media/gpu=nvidia"];
         pNodeTaints = ["dedicated=gpu:NoSchedule"];

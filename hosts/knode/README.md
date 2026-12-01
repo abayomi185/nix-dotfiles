@@ -8,7 +8,8 @@ Current roles:
 - `knode3`: k3s agent
 - `knode4`: k3s agent
 - `knode6`: k3s agent, dedicated NVIDIA GPU node (taint `dedicated=gpu:NoSchedule`,
-  label `yomitosh.media/gpu=nvidia`). A second disk (`scsi1`) holds `/var/lib/rancher/k3s`.
+  label `yomitosh.media/gpu=nvidia`). An Incus VM on YHLD-SERV1 with the RTX 3090
+  passed through; see nix-dotfiles `hosts/yhld-serv1/instances.nix`.
 
 Initial install is done with `nixos-anywhere`.
 

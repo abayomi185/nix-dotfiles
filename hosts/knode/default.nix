@@ -3,7 +3,6 @@
   outputs,
   pClusterInterface ? "eth1",
   pClusterAddress ? null,
-  pDataDiskDevice ? null,
   pDiskDevice ? "/dev/sda",
   pNodeId,
   pNodeLabels ? [],
@@ -20,7 +19,6 @@ inputs.nixpkgs-stable.lib.nixosSystem {
       outputs
       pClusterInterface
       pClusterAddress
-      pDataDiskDevice
       pDiskDevice
       pNodeId
       pNodeLabels
