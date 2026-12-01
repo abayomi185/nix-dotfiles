@@ -1,16 +1,18 @@
 {
   inputs,
+  lib,
   pkgs,
   ...
 }: let
   authorizedKeys = import ../shared/authorized-keys.nix {inherit inputs;};
 in {
   # ── Boot ────────────────────────────────────────────────────────────────
-  # Firmware NVRAM is left alone so the Proxmox entry survives for rollback;
-  # systemd-boot also installs the EFI/BOOT/BOOTX64.EFI fallback loader.
+  # Firmware NVRAM is left alone unless the installed system says otherwise
+  # (./default.nix); systemd-boot also installs the EFI/BOOT/BOOTX64.EFI
+  # fallback loader.
   boot.loader = {
     systemd-boot.enable = true;
-    efi.canTouchEfiVariables = false;
+    efi.canTouchEfiVariables = lib.mkDefault false;
   };
   boot.kernelParams = ["amd_pstate=active" "kvm.ignore_msrs=1"];
 

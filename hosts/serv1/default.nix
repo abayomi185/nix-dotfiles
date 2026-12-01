@@ -15,5 +15,10 @@ inputs.nixpkgs-stable.lib.nixosSystem {
     ./shares.nix
     ./instances.nix
     ./backups.nix
+
+    # Registers "Linux Boot Manager" first in the firmware boot order, so an
+    # unattended reboot comes back here and not into Proxmox with stale guest
+    # disks. The Proxmox entry stays for rollback.
+    {boot.loader.efi.canTouchEfiVariables = true;}
   ];
 }
