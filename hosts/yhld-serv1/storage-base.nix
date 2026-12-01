@@ -1,5 +1,4 @@
-# Storage rules that hold on every boot of this box, trial image included:
-# nothing on a disk is activated, imported or mounted unless it is named.
+# Nothing on a disk is activated, imported or mounted unless it is named.
 {
   # ── LVM ─────────────────────────────────────────────────────────────────
   # The Kingston holds VG `pve` (Proxmox root and every guest disk) and must

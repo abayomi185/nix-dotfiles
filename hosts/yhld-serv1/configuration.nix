@@ -1,19 +1,19 @@
 {
   inputs,
-  lib,
   pkgs,
   ...
 }: let
   authorizedKeys = import ../shared/authorized-keys.nix {inherit inputs;};
 in {
   # ── Boot ────────────────────────────────────────────────────────────────
-  # Firmware NVRAM is left alone unless the installed system says otherwise
-  # (./default.nix); systemd-boot also installs the EFI/BOOT/BOOTX64.EFI
-  # fallback loader.
+  # Firmware NVRAM is never written, so installs and rebuilds leave the boot
+  # order alone: Proxmox stays first until the boot entry is created by hand
+  # at cutover (README). The firmware can boot the SN5100 through the
+  # EFI/BOOT/BOOTX64.EFI fallback loader systemd-boot installs.
   boot.loader = {
     systemd-boot.enable = true;
-    efi.canTouchEfiVariables = lib.mkDefault false;
-    # Long enough to pick the `trial` entry over the IPMI console.
+    efi.canTouchEfiVariables = false;
+    # Long enough to pick an older generation over the IPMI console.
     timeout = 30;
   };
   # acpi_enforce_resources=lax: carried over from Proxmox (sensor access).

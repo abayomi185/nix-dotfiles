@@ -1,9 +1,8 @@
 # VM test of the yhld-serv1 modules (x86_64-linux only):
 #   nix build .#checks.x86_64-linux.yhld-serv1 -L
 #
-#   yhld-serv1   the installed system minus what needs the real box (disko, GPU,
-#           firmware) and with a test set of guests
-#   trial   the USB stick modules, with internal and USB disks attached
+# The installed system minus what needs the real box (disko, GPU, firmware),
+# with a test set of guests.
 {
   inputs,
   outputs,
@@ -11,7 +10,6 @@
   pkgs = inputs.nixpkgs-stable.legacyPackages.x86_64-linux;
 
   guestMac = "02:00:00:00:05:32";
-  target = "nvme-WD_Blue_SN5100_2TB_254578801216";
 
   # NixOS container whose image stands in for a Proxmox container rootfs.
   guestImage =
@@ -42,16 +40,6 @@
         })
       ];
     }).config.system.build.squashfs;
-
-  # Disks of the trial node, attached the way the real ones are; the test
-  # script creates the image files.
-  trialDisks = {
-    target = "nvme,serial=254578801216";
-    zfs = "nvme,serial=zfs";
-    btrfs = "nvme,serial=btrfs";
-    lvm = "scsi-hd,bus=scsi.0,serial=lvm";
-    usb = "usb-storage,bus=xhci.0,serial=usb";
-  };
 in
   pkgs.testers.runNixOSTest {
     name = "yhld-serv1";
@@ -69,6 +57,7 @@ in
         ./incus.nix
         ./instance-tools.nix
         ./guest-pool.nix
+        ./check.nix
         ./storage.nix
         ./shares.nix
         ./instances.nix
@@ -157,163 +146,9 @@ in
       };
     };
 
-    nodes.trial = {lib, ...}: {
-      imports = [
-        ./configuration.nix
-        ./networking.nix
-        ./storage-base.nix
-        ./incus.nix
-        ./instance-tools.nix
-        ./trial.nix
-      ];
-
-      virtualisation = {
-        memorySize = 2048;
-        qemu.options =
-          ["-device virtio-scsi-pci,id=scsi" "-device qemu-xhci,id=xhci"]
-          ++ lib.mapAttrsToList (name: device: "-drive if=none,id=${name},format=raw,file=${name}.img -device ${device},drive=${name}") trialDisks;
-      };
-
-      # QEMU cannot set the NVMe model: pass one disk off as the SN5100.
-      services.udev.extraRules = lib.mkBefore ''
-        SUBSYSTEM=="block", ATTRS{serial}=="254578801216", ENV{ID_SERIAL}="${lib.removePrefix "nvme-" target}"
-        SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ATTRS{serial}=="254578801216", SYMLINK+="disk/by-id/${target}"
-      '';
-    };
-
     testScript = ''
       DM = "ls /sys/class/block | grep '^dm-'"
       LVM_RW = "--config 'activation/read_only_volume_list=[]'"
-
-      WRITE = "dd if=/dev/zero of={} bs=4k count=1 oflag=direct"
-
-
-      # ── trial ─────────────────────────────────────────────────────────────
-      for name in ${builtins.toJSON (builtins.attrNames trialDisks)}:
-          with open(trial.state_dir / f"{name}.img", "wb") as image:
-              image.truncate(1024**3)
-
-
-      def disk(serial: str) -> str:
-          path = trial.succeed(f"lsblk -dno PATH,SERIAL | awk '$2 ~ /{serial}$/ {{ print $1 }}'").strip()
-          assert path, f"no disk with serial {serial}"
-          return path
-
-
-      def usb_disk() -> str:
-          trial.wait_until_succeeds("lsblk -dno TRAN | grep -qx usb", timeout=120)
-          return trial.succeed("lsblk -dno PATH,TRAN | awk '$2 == \"usb\" { print $1 }'").strip()
-
-
-      def read_only(device: str) -> bool:
-          return trial.succeed(f"blockdev --getro {device}").strip() == "1"
-
-
-      def retrigger() -> None:
-          trial.succeed("udevadm control --reload", "udevadm trigger --subsystem-match=block --action=change --settle")
-
-
-      def refused(reason: str, args: str = "") -> str:
-          output = trial.fail(f"yhld-serv1-trial-install {args} 2>&1")
-          assert reason in output, output
-          return output
-
-
-      UNLOCK_ALL = "/run/udev/rules.d/00-test-unlock.rules"
-      TARGET = "/dev/disk/by-id/${target}"
-
-      start_all()
-      trial.wait_for_unit("multi-user.target")
-      trial.succeed("udevadm settle")
-      internal = [disk("zfs"), disk("btrfs"), disk("lvm")]
-      usb = usb_disk()
-
-      with subtest("internal disks are read-only, the USB disk is not"):
-          for device in internal + [TARGET]:
-              assert read_only(device), device
-              trial.fail(WRITE.format(device))
-          trial.fail(f"mkfs.ext4 -F {internal[0]}")
-          trial.fail(f"zpool create -f tank {internal[0]}")
-          assert not read_only(usb)
-          trial.succeed(WRITE.format(usb))
-          print(trial.succeed("yhld-serv1-trial-check"))
-
-      with subtest("the stick asks for a lease instead of taking the static address"):
-          trial.succeed("grep -F 'DHCP=ipv4' /etc/systemd/network/20-vmbr0.network")
-          trial.fail("grep -F 'Address=' /etc/systemd/network/20-vmbr0.network")
-
-      with subtest("installer: a blank target passes the disk check (and stops: no UEFI here)"):
-          assert "is blank" in refused("not booted through UEFI")
-
-      with subtest("only the flag for the target lifts the lock, and only for the target"):
-          trial.succeed("touch /run/yhld-serv1-trial-install", f"blockdev --setrw {TARGET} {internal[0]}")
-          retrigger()
-          assert not read_only(TARGET)
-          assert read_only(internal[0])
-          assert "unlocked by yhld-serv1-trial-install" in trial.succeed("yhld-serv1-trial-check")
-          trial.succeed("rm /run/yhld-serv1-trial-install")
-          retrigger()
-          assert read_only(TARGET)
-
-      with subtest("leave a pool, a btrfs and a Proxmox-like VG on the disks"):
-          # The lock re-applies to every new partition, so switch it off.
-          trial.succeed(
-              "mkdir -p /run/udev/rules.d",
-              f"echo 'SUBSYSTEM==\"block\", ENV{{SERV1_TRIAL_WRITABLE}}=\"1\"' > {UNLOCK_ALL}",
-              "udevadm control --reload",
-              f"blockdev --setrw {TARGET} {' '.join(internal)}",
-          )
-          print(trial.fail("yhld-serv1-trial-check"))
-          trial.succeed(
-              f"zpool create -f tank {internal[0]}",
-              f"mkfs.btrfs -f {internal[1]}",
-              f"vgcreate pve {internal[2]}",
-              f"lvcreate {LVM_RW} --type thin-pool -L 256M -n data pve",
-              f"lvcreate {LVM_RW} --thin -V 64M -n vm-100-disk-0 pve/data",
-          )
-
-      with subtest("installer: refuses a target with foreign data, accepts its own layout"):
-          trial.succeed(f"mkfs.ext4 -F {TARGET}", "udevadm settle")
-          refused("neither blank nor an earlier yhld-serv1 install")
-          trial.succeed(
-              f"wipefs -a {TARGET}",
-              f"printf 'label: gpt\\nsize=64M, name=disk-main-esp\\nsize=64M, name=disk-main-root\\nname=disk-main-zfs\\n' | sfdisk {TARGET}",
-              "udevadm settle",
-          )
-          refused("pass --reinstall to wipe it")
-          assert "earlier yhld-serv1 install" in refused("not booted through UEFI", "--reinstall")
-          trial.succeed(f"sfdisk --part-label {TARGET} 3 data", "udevadm settle")
-          refused("neither blank nor an earlier yhld-serv1 install")
-
-      trial.shutdown()
-      trial.start()
-      trial.wait_for_unit("multi-user.target")
-      trial.succeed("udevadm settle")
-
-      with subtest("after a reboot nothing on the internal disks is in use or writable"):
-          usb = usb_disk()
-          for device in trial.succeed("lsblk -nro PATH,TRAN,TYPE | awk '$1 ~ /nvme|sd/ { print $1 }'").split():
-              if not device.startswith(usb):
-                  assert read_only(device), device
-          assert trial.succeed("zpool list -H -o name").strip() == ""
-          trial.succeed("zpool import | grep -F 'pool: tank'")
-          trial.fail("zpool import tank")
-          mounted = trial.succeed("awk '$3 ~ /btrfs|zfs/' /proc/mounts")
-          assert mounted == "", mounted
-          trial.succeed("mkdir -p /mnt")
-          trial.fail(f"mount -w {disk('btrfs')} /mnt")
-          trial.succeed("lvs pve/vm-100-disk-0")
-          trial.fail(DM)
-          trial.fail(WRITE.format(disk("zfs")))
-          print(trial.succeed("yhld-serv1-trial-check"))
-
-      with subtest("incus starts on demand, on a dir pool on the stick"):
-          trial.fail("systemctl is-active incus.service")
-          trial.succeed("incus list")
-          trial.wait_for_unit("incus-preseed.service")
-          trial.succeed("incus storage show default | grep -F 'driver: dir'")
-
-      trial.shutdown()
 
       # ── yhld-serv1 ─────────────────────────────────────────────────────────────
       def check_host_network() -> None:
@@ -448,5 +283,8 @@ in
           yhld_serv1.succeed("systemctl show -P After incus.service | grep -F mnt-mofp0.mount | grep -F nfs-server.service")
           wait_for_guest()
           yhld_serv1.fail(DM)
+
+      with subtest("the hardware report runs and finds nothing unsafe"):
+          print(yhld_serv1.succeed("yhld-serv1-check"))
     '';
   }
