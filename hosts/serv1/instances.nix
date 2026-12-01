@@ -66,6 +66,19 @@
       ];
     };
 in {
+  # Incus starts autostart guests as soon as its daemon is up
+  # (incus-startup.service only acts under socket activation), so the daemon
+  # waits for what the guests use: machine-learning binds /mnt/mofp0 and the
+  # k8s nodes mount the NFS exports. Ordering only: a missing data disk
+  # delays the guests, it does not keep them down.
+  systemd.services.incus.after = [
+    "mnt-mofp0.mount"
+    "mnt-mospeed.mount"
+    "mnt-mopower.mount"
+    "mnt-mocrucial.mount"
+    "nfs-server.service"
+  ];
+
   serv1.instances = {
     # ── NixOS VMs ─────────────────────────────────────────────────────────
     # Disks: serv1-import-disk pve/vm-<vmid>-disk-1 <name>
