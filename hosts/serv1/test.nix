@@ -213,8 +213,8 @@ in
           trial.succeed("udevadm control --reload", "udevadm trigger --subsystem-match=block --action=change --settle")
 
 
-      def refused(reason: str) -> str:
-          output = trial.fail("serv1-trial-install 2>&1")
+      def refused(reason: str, args: str = "") -> str:
+          output = trial.fail(f"serv1-trial-install {args} 2>&1")
           assert reason in output, output
           return output
 
@@ -280,7 +280,8 @@ in
               f"printf 'label: gpt\\nsize=64M, name=disk-main-esp\\nsize=64M, name=disk-main-root\\nname=disk-main-zfs\\n' | sfdisk {TARGET}",
               "udevadm settle",
           )
-          assert "earlier serv1 install" in refused("not booted through UEFI")
+          refused("pass --reinstall to wipe it")
+          assert "earlier serv1 install" in refused("not booted through UEFI", "--reinstall")
           trial.succeed(f"sfdisk --part-label {TARGET} 3 data", "udevadm settle")
           refused("neither blank nor an earlier serv1 install")
 
@@ -389,7 +390,7 @@ in
 
       with subtest("Proxmox disk import into a stopped VM"):
           zvol = "ssd/incus/virtual-machines/vm.block"
-          serv1.succeed("serv1-instances apply vm", "serv1-import-disk pve/vm-900-disk-0 vm")
+          serv1.succeed("serv1-instances apply vm", "serv1-instances diff vm", "serv1-import-disk pve/vm-900-disk-0 vm")
           # The tool left the volume inactive and the zvol hidden again.
           serv1.fail(DM)
           assert serv1.succeed(f"zfs get -H -o value volmode {zvol}").strip() == "none"
@@ -433,6 +434,9 @@ in
       with subtest("drift shows in diff and apply removes it"):
           serv1.fail("serv1-instances diff guest")
           serv1.succeed("incus stop guest", "serv1-instances apply guest", "serv1-instances diff guest")
+          # A guest that has run under Incus is not overwritten by mistake.
+          output = serv1.fail("serv1-import-disk ${guestImage}/nixos-lxc-image-x86_64-linux.squashfs guest 2>&1")
+          assert "has run under Incus" in output, output
 
       serv1.shutdown()
       serv1.start()

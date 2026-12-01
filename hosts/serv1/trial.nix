@@ -223,6 +223,8 @@
         exit 1
       }
       [ "$(id -u)" = 0 ] || die "must run as root"
+      reinstall=false
+      [ "''${1:-}" != --reinstall ] || reinstall=true
 
       target=/dev/disk/by-id/${target}
       [ -b "$target" ] || die "$target not found; there is no other disk to install to"
@@ -234,6 +236,8 @@
       if [ -z "$signatures" ]; then
         echo "$device is blank"
       elif [ "$labels" = "${lib.concatMapStrings (label: "${label} ") targetPartLabels}" ]; then
+        # After cutover that install holds every migrated guest.
+        $reinstall || die "$device holds an earlier serv1 install, possibly with guests; pass --reinstall to wipe it"
         echo "$device holds an earlier serv1 install; it will be wiped"
       else
         lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTLABEL "$device" >&2
@@ -260,8 +264,10 @@
         nixos-enter --root /mnt -c 'passwd yom' || echo "password not set; run passwd yom after the first boot" >&2
       fi
 
+      # The pool stays imported, not exported: the installed system shares
+      # this hostid and imports it, while Proxmox (zfs-import-scan) refuses a
+      # pool last used by another host.
       umount -R /mnt
-      zpool export ${lib.concatStringsSep " " (lib.attrNames installed.disko.devices.zpool)}
       echo "Installed. Reboot and pick the trial entry of 'Linux Boot Manager'."
     '';
   };
