@@ -13,8 +13,11 @@ in {
   boot.loader = {
     systemd-boot.enable = true;
     efi.canTouchEfiVariables = lib.mkDefault false;
+    # Long enough to pick the `trial` entry over the IPMI console.
+    timeout = 30;
   };
-  boot.kernelParams = ["amd_pstate=active" "kvm.ignore_msrs=1"];
+  # acpi_enforce_resources=lax: carried over from Proxmox (sensor access).
+  boot.kernelParams = ["amd_pstate=active" "acpi_enforce_resources=lax"];
 
   # ── Nix ─────────────────────────────────────────────────────────────────
   nix.settings = {
@@ -42,6 +45,7 @@ in {
     };
     script = ''
       for policy in /sys/devices/system/cpu/cpufreq/policy*; do
+        [ -e "$policy/energy_performance_preference" ] || continue
         echo powersave > "$policy/scaling_governor"
         echo balance_power > "$policy/energy_performance_preference"
       done
@@ -68,6 +72,7 @@ in {
   security.sudo.wheelNeedsPassword = false;
 
   environment.systemPackages = with pkgs; [
+    efibootmgr
     git
     ipmitool
     lm_sensors
