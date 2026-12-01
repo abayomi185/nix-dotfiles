@@ -5,7 +5,7 @@
   # The Kingston holds VG `pve` (Proxmox root and every guest disk) and must
   # stay untouched for rollback. No LV is activated at boot, and everything
   # in `pve` is read-only. A thin pool cannot be activated read-only, so
-  # this also means no guest disk activates by accident. serv1-import-disk
+  # this also means no guest disk activates by accident. yhld-serv1-import-disk
   # overrides the list for the one LV it copies and locks that LV read-only
   # at the block layer instead. By hand:
   #   lvchange -ay -K --config 'activation/read_only_volume_list=[]' pve/<lv>

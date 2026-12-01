@@ -1,4 +1,4 @@
-# serv1 (YHLD-SERV1)
+# yhld-serv1 (YHLD-SERV1)
 
 NixOS on the Supermicro EPYC host, replacing Proxmox VE. It runs the guests
 under Incus and serves the NAS shares itself (the `network-share` container is
@@ -21,10 +21,10 @@ disks. The USB trial stick imports it too.
 | `storage-base.nix` | LVM never auto-activates, ZFS imports only named pools |
 | `gpu.nix` | NVIDIA 595.71.05 open driver, persistenced, 100 W cap |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
-| `instance-tools.nix` | `serv1.instances` option, `serv1-instances`, `serv1-import-disk` |
+| `instance-tools.nix` | `yhld-serv1.instances` option, `yhld-serv1-instances`, `yhld-serv1-import-disk` |
 
 `trial.nix` is only on the stick: the read-only lock on internal disks,
-`serv1-trial-check` and `serv1-trial-install`.
+`yhld-serv1-trial-check` and `yhld-serv1-trial-install`.
 
 Added by `default.nix` for the installed system:
 
@@ -53,43 +53,43 @@ build() {
     --store ssh-ng://ml@machine-learning.internal.yomitosh.media
 }
 
-build .#nixosConfigurations.serv1.config.system.build.toplevel --no-link
-build .#checks.x86_64-linux.serv1 --no-link -L   # VM test, about 35 min
+build .#nixosConfigurations.yhld-serv1.config.system.build.toplevel --no-link
+build .#checks.x86_64-linux.yhld-serv1 --no-link -L   # VM test, about 35 min
 ```
 
-The VM test (`test.nix`) boots two machines. `serv1` runs the installed
+The VM test (`test.nix`) boots two machines. `yhld-serv1` runs the installed
 modules with a test set of guests: bridge addresses, preseed on a ZFS pool,
-shares, `serv1-instances`, `serv1-import-disk` for a container and a VM
+shares, `yhld-serv1-instances`, `yhld-serv1-import-disk` for a container and a VM
 disk, an NFS mount from a guest, reboots. `trial` runs the stick modules
-with NVMe, SCSI and USB disks: the read-only lock, `serv1-trial-check` and
-what `serv1-trial-install` refuses.
+with NVMe, SCSI and USB disks: the read-only lock, `yhld-serv1-trial-check` and
+what `yhld-serv1-trial-install` refuses.
 
 ## USB trial stick
 
-`serv1-usb` (`usb.nix`) is `base.nix` plus `trial.nix` as a disk image. It
+`yhld-serv1-usb` (`usb.nix`) is `base.nix` plus `trial.nix` as a disk image. It
 boots the real hardware with every internal disk locked read-only, so it can
-be tried while Proxmox stays installed, and it carries the `serv1` system to
+be tried while Proxmox stays installed, and it carries the `yhld-serv1` system to
 install onto the SN5100 without network.
 
 Build the image on `ml` and fetch it:
 
 ```sh
-build .#packages.x86_64-linux.serv1-usb-image --no-link --print-out-paths
+build .#packages.x86_64-linux.yhld-serv1-usb-image --no-link --print-out-paths
 nix copy --no-check-sigs \
   --from ssh-ng://ml@machine-learning.internal.yomitosh.media <out path>
 ```
 
-Write `<out path>/serv1-usb.img` to a stick of 32 GB or more. Check the
+Write `<out path>/yhld-serv1-usb.img` to a stick of 32 GB or more. Check the
 device twice: `dd` overwrites whatever it is pointed at.
 
 ```sh
 # macOS
 diskutil list external physical
 diskutil unmountDisk /dev/diskN
-sudo dd if=<out path>/serv1-usb.img of=/dev/rdiskN bs=4m && sync
+sudo dd if=<out path>/yhld-serv1-usb.img of=/dev/rdiskN bs=4m && sync
 
 # Linux
-sudo dd if=<out path>/serv1-usb.img of=/dev/disk/by-id/usb-<stick> \
+sudo dd if=<out path>/yhld-serv1-usb.img of=/dev/disk/by-id/usb-<stick> \
   bs=4M oflag=direct status=progress
 ```
 
@@ -101,20 +101,20 @@ Boot it:
    (`0000:02:00.3`).
 3. In the firmware boot menu (F11) pick the `UEFI:` entry for the stick, not
    the legacy one.
-4. The console logs in as root. The host is `serv1-usb` on a DHCP lease:
-   `ssh root@serv1-usb.internal.yomitosh.media`.
+4. The console logs in as root. The host is `yhld-serv1-usb` on a DHCP lease:
+   `ssh root@yhld-serv1-usb.internal.yomitosh.media`.
 
 On the stick:
 
 ```sh
-serv1-trial-check     # read-only report; exits 1 if a disk is not safe
-serv1-trial-install   # asks for `yes`; writes to the SN5100 and nothing else
+yhld-serv1-trial-check     # read-only report; exits 1 if a disk is not safe
+yhld-serv1-trial-install   # asks for `yes`; writes to the SN5100 and nothing else
 ```
 
 Data disks can be looked at through read-only mounts: `-o ro,noload` for
 ext4, `-o ro,rescue=nologreplay` for btrfs.
 
-`serv1-trial-install` refuses unless
+`yhld-serv1-trial-install` refuses unless
 `nvme-WD_Blue_SN5100_2TB_254578801216` is present and either blank or laid
 out by an earlier run (then only with `--reinstall`, since after cutover
 that disk holds every guest). It registers "Linux Boot Manager" first in the
@@ -128,13 +128,13 @@ Incus preseed cannot declare instances, so they are applied by hand from
 `instances.nix`:
 
 ```sh
-serv1-instances diff              # declared vs live
-serv1-instances apply knode3      # create if missing, else update
-serv1-import-disk pve/vm-703-disk-1 knode3   # copy the Proxmox disk in
+yhld-serv1-instances diff              # declared vs live
+yhld-serv1-instances apply knode3      # create if missing, else update
+yhld-serv1-import-disk pve/vm-703-disk-1 knode3   # copy the Proxmox disk in
 incus start knode3
 ```
 
-`serv1-import-disk` copies with `dd`, checks with `cmp`, and refuses an
+`yhld-serv1-import-disk` copies with `dd`, checks with `cmp`, and refuses an
 instance that has already run under Incus unless given `--force`.
 
 `apply` replaces an instance's config and devices with what is declared and

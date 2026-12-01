@@ -1,20 +1,20 @@
 # Operator commands for Incus instances. Preseed cannot declare instances, so
-# `serv1.instances` is rendered to JSON and applied by hand; nothing here
+# `yhld-serv1.instances` is rendered to JSON and applied by hand; nothing here
 # runs at boot.
 #
-#   serv1-instances diff  [name…]   declared vs live
-#   serv1-instances apply [name…]   create if missing, else update
-#   serv1-import-disk <source> <instance> [fuidshift range…]
+#   yhld-serv1-instances diff  [name…]   declared vs live
+#   yhld-serv1-instances apply [name…]   create if missing, else update
+#   yhld-serv1-import-disk <source> <instance> [fuidshift range…]
 {
   config,
   lib,
   pkgs,
   ...
 }: let
-  instancesFile = pkgs.writeText "serv1-instances.json" (builtins.toJSON config.serv1.instances);
+  instancesFile = pkgs.writeText "yhld-serv1-instances.json" (builtins.toJSON config.yhld-serv1.instances);
 
-  serv1-instances = pkgs.writeShellApplication {
-    name = "serv1-instances";
+  yhld-serv1-instances = pkgs.writeShellApplication {
+    name = "yhld-serv1-instances";
     runtimeInputs = [config.virtualisation.incus.clientPackage pkgs.diffutils pkgs.jq];
     text = ''
       instances=${instancesFile}
@@ -22,7 +22,7 @@
       managed='^(volatile|image)\.'
 
       usage() {
-        echo "usage: serv1-instances diff|apply [name…]" >&2
+        echo "usage: yhld-serv1-instances diff|apply [name…]" >&2
         exit 2
       }
 
@@ -96,8 +96,8 @@
     '';
   };
 
-  serv1-import-disk = pkgs.writeShellApplication {
-    name = "serv1-import-disk";
+  yhld-serv1-import-disk = pkgs.writeShellApplication {
+    name = "yhld-serv1-import-disk";
     runtimeInputs = [
       config.boot.zfs.package
       config.virtualisation.incus.clientPackage
@@ -117,11 +117,11 @@
       fi
       if [ $# -lt 2 ]; then
         cat >&2 <<'EOF'
-      usage: serv1-import-disk [--force] <source> <instance> [fuidshift range…]
+      usage: yhld-serv1-import-disk [--force] <source> <instance> [fuidshift range…]
 
       Copies a Proxmox guest disk into an existing, stopped Incus instance.
         source    an LV as vg/lv (e.g. pve/vm-701-disk-1), or a raw image file
-        instance  created beforehand with `serv1-instances apply`
+        instance  created beforehand with `yhld-serv1-instances apply`
         range     containers only: how the source's owners are shifted, e.g.
                   b:0:100000:65536 (the default when the rootfs is not owned
                   by uid 0); passed to `fuidshift -r`
@@ -131,9 +131,9 @@
       source=$1
       name=$2
       shift 2
-      [ "$(id -u)" = 0 ] || { echo "serv1-import-disk: must run as root" >&2; exit 1; }
+      [ "$(id -u)" = 0 ] || { echo "yhld-serv1-import-disk: must run as root" >&2; exit 1; }
 
-      exec > >(tee -a /var/log/serv1-import-disk.log) 2>&1
+      exec > >(tee -a /var/log/yhld-serv1-import-disk.log) 2>&1
       log() {
         echo "$(date --iso-8601=seconds) $name: $*"
       }
@@ -215,7 +215,7 @@
           log "verified $size bytes"
           ;;
         container)
-          workdir=$(mktemp -d /run/serv1-import-disk.XXXXXX)
+          workdir=$(mktemp -d /run/yhld-serv1-import-disk.XXXXXX)
           mkdir "$workdir/source" "$workdir/target"
           options=ro
           # Do not replay the journal: the source must stay byte-identical.
@@ -246,8 +246,8 @@
     '';
   };
 in {
-  options.serv1.instances = lib.mkOption {
-    description = "Incus instances managed by `serv1-instances`, by name.";
+  options.yhld-serv1.instances = lib.mkOption {
+    description = "Incus instances managed by `yhld-serv1-instances`, by name.";
     default = {};
     type = lib.types.attrsOf (lib.types.submodule {
       options = {
@@ -276,5 +276,5 @@ in {
     });
   };
 
-  config.environment.systemPackages = [serv1-instances serv1-import-disk];
+  config.environment.systemPackages = [yhld-serv1-instances yhld-serv1-import-disk];
 }

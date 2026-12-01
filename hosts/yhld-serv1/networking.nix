@@ -9,7 +9,7 @@
 # Guests are bridged at layer 2 and never routed or filtered by the host.
 {
   networking = {
-    hostName = "serv1";
+    hostName = "yhld-serv1";
     domain = "internal.yomitosh.media";
     useDHCP = false;
     useNetworkd = true;

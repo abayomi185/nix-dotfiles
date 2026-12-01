@@ -2,8 +2,8 @@
 # read-only, reports on the hardware and can install the real system onto
 # the SN5100. Added to ./base.nix by ./usb.nix.
 #
-#   serv1-trial-check     read-only report; fails if a disk is not safe
-#   serv1-trial-install   installs `serv1` onto the SN5100, nothing else
+#   yhld-serv1-trial-check     read-only report; fails if a disk is not safe
+#   yhld-serv1-trial-install   installs `yhld-serv1` onto the SN5100, nothing else
 {
   config,
   lib,
@@ -12,21 +12,21 @@
   ...
 }: let
   # The system the stick installs; its whole closure is on the stick.
-  installed = outputs.nixosConfigurations.serv1.config;
+  installed = outputs.nixosConfigurations.yhld-serv1.config;
   installedSystem = installed.system.build.toplevel;
 
   # The only disk the installer may write to.
   target = "nvme-WD_Blue_SN5100_2TB_254578801216";
   # GPT names disko gives the partitions; how a re-run recognises its own disk.
   targetPartLabels = lib.sort lib.lessThan (lib.mapAttrsToList (_: partition: partition.label) installed.disko.devices.disk.main.content.partitions);
-  unlockFlag = "/run/serv1-trial-install";
+  unlockFlag = "/run/yhld-serv1-trial-install";
 
   uplinkMac = config.systemd.network.networks."10-uplink".matchConfig.PermanentMACAddress;
   # sonamesh gets this USB controller as a `pci` device.
   passthroughController = "0000:02:00.3";
 
-  serv1-trial-check = pkgs.writeShellApplication {
-    name = "serv1-trial-check";
+  yhld-serv1-trial-check = pkgs.writeShellApplication {
+    name = "yhld-serv1-trial-check";
     runtimeInputs = [
       config.boot.zfs.package
       pkgs.efibootmgr
@@ -39,7 +39,7 @@
     ];
     text = ''
       if [ "$(id -u)" != 0 ]; then
-        echo "serv1-trial-check: must run as root" >&2
+        echo "yhld-serv1-trial-check: must run as root" >&2
         exit 2
       fi
 
@@ -153,7 +153,7 @@
         if [ "$(cat "$dev/ro")" = 1 ]; then
           locked=$((locked + 1))
         elif [ -e ${unlockFlag} ] && [ -n "$target" ] && [ "''${node#"$target"}" != "$node" ]; then
-          warn "$node is writable (unlocked by serv1-trial-install)"
+          warn "$node is writable (unlocked by yhld-serv1-trial-install)"
         else
           fail "$node is writable"
         fi
@@ -178,7 +178,7 @@
       if [ -d /sys/firmware/efi/efivars ]; then
         efibootmgr | indent || warn "efibootmgr failed"
       else
-        warn "not booted through UEFI: serv1-trial-install will refuse"
+        warn "not booted through UEFI: yhld-serv1-trial-install will refuse"
       fi
 
       section "Boot stick"
@@ -208,8 +208,8 @@
     '';
   };
 
-  serv1-trial-install = pkgs.writeShellApplication {
-    name = "serv1-trial-install";
+  yhld-serv1-trial-install = pkgs.writeShellApplication {
+    name = "yhld-serv1-trial-install";
     runtimeInputs = [
       config.boot.zfs.package
       pkgs.gnused
@@ -219,7 +219,7 @@
     ];
     text = ''
       die() {
-        echo "serv1-trial-install: $*" >&2
+        echo "yhld-serv1-trial-install: $*" >&2
         exit 1
       }
       [ "$(id -u)" = 0 ] || die "must run as root"
@@ -237,11 +237,11 @@
         echo "$device is blank"
       elif [ "$labels" = "${lib.concatMapStrings (label: "${label} ") targetPartLabels}" ]; then
         # After cutover that install holds every migrated guest.
-        $reinstall || die "$device holds an earlier serv1 install, possibly with guests; pass --reinstall to wipe it"
-        echo "$device holds an earlier serv1 install; it will be wiped"
+        $reinstall || die "$device holds an earlier yhld-serv1 install, possibly with guests; pass --reinstall to wipe it"
+        echo "$device holds an earlier yhld-serv1 install; it will be wiped"
       else
         lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTLABEL "$device" >&2
-        die "$device is neither blank nor an earlier serv1 install"
+        die "$device is neither blank nor an earlier yhld-serv1 install"
       fi
 
       [ -d /sys/firmware/efi/efivars ] \
@@ -275,12 +275,12 @@ in {
   assertions = [
     {
       assertion = lib.catAttrs "device" (lib.attrValues installed.disko.devices.disk) == ["/dev/disk/by-id/${target}"];
-      message = "serv1-trial-install only unlocks ${target}; the disko layout of serv1 must use that disk and no other.";
+      message = "yhld-serv1-trial-install only unlocks ${target}; the disko layout of yhld-serv1 must use that disk and no other.";
     }
   ];
 
   # Tells the stick apart from the installed system at the prompt.
-  networking.hostName = lib.mkForce "serv1-usb";
+  networking.hostName = lib.mkForce "yhld-serv1-usb";
 
   # ── Internal disks stay untouched ───────────────────────────────────────
   # Every disk and partition that is not on USB is set read-only at the block
@@ -339,7 +339,7 @@ in {
   system.extraDependencies = [installedSystem];
 
   environment.systemPackages = [
-    serv1-trial-check
-    serv1-trial-install
+    yhld-serv1-trial-check
+    yhld-serv1-trial-install
   ];
 }
