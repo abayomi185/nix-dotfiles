@@ -102,6 +102,7 @@
       config.boot.zfs.package
       config.virtualisation.incus.clientPackage
       config.virtualisation.incus.package # fuidshift
+      pkgs.diffutils
       pkgs.jq
       pkgs.lvm2
       pkgs.rsync
@@ -199,6 +200,9 @@
           # conv=sparse skips zero blocks, so clear what a previous run left.
           blkdiscard -f "$target"
           dd if="$device" of="$target" bs=4M conv=sparse status=progress
+          sync
+          cmp -n "$size" "$device" "$target" || die "copy differs from $device"
+          log "verified $size bytes"
           ;;
         container)
           workdir=$(mktemp -d /run/serv1-import-disk.XXXXXX)
