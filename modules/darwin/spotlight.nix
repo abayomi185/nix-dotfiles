@@ -6,7 +6,7 @@
   lib,
   ...
 }: let
-  inherit (config.users.users.${config.system.primaryUser}) home;
+  home = config.users.users.${config.system.primaryUser}.home;
   plist = "/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist";
   excluded = map (p: "${home}/${p}") [
     "w-projek"
