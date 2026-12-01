@@ -157,6 +157,16 @@
         };
       in
         import ./pkgs {inherit pkgs;}
+        // inputs.nixpkgs-stable.lib.optionalAttrs (system == "x86_64-linux") {
+          # dd-able disk image of the serv1 USB trial stick
+          # NOTE: image builds ask for a `kvm` builder. The only x86_64
+          # builder (ml) has no KVM and does not declare it; QEMU falls back
+          # to emulation there, so do not ask.
+          serv1-usb-image =
+            inputs.nixpkgs-stable.lib.overrideDerivation
+            self.nixosConfigurations.serv1-usb.config.system.build.image
+            (_: {requiredSystemFeatures = [];});
+        }
     );
 
     # Formatter for your nix files, available through 'nix fmt'
@@ -299,6 +309,10 @@
     nixosConfigurations = {
       # YHLD-SERV1: Incus host, NAS
       serv1 = import ./hosts/serv1/default.nix {
+        inherit inputs outputs;
+      };
+      # USB stick to try serv1 on the hardware and install it
+      serv1-usb = import ./hosts/serv1/usb.nix {
         inherit inputs outputs;
       };
       sonamesh = import ./hosts/sonamesh/default.nix {
