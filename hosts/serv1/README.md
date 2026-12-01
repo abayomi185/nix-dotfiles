@@ -11,7 +11,7 @@ Not deployed yet. Installing touches only the WD Blue SN5100; the Kingston
 ## Modules
 
 `base.nix` is everything that is safe to boot on the box without touching its
-disks. The USB trial image imports it too.
+disks. The USB trial stick imports it too.
 
 | Module | Concern |
 | --- | --- |
@@ -22,6 +22,9 @@ disks. The USB trial image imports it too.
 | `gpu.nix` | NVIDIA 595.71.05 open driver, persistenced, 100 W cap |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
 | `instance-tools.nix` | `serv1.instances` option, `serv1-instances`, `serv1-import-disk` |
+
+`trial.nix` is only on the stick: the read-only lock on internal disks,
+`serv1-trial-check` and `serv1-trial-install`.
 
 Added by `default.nix` for the installed system:
 
@@ -41,11 +44,74 @@ command and then starts any guest set to autostart.
 
 ## Build
 
+Everything is x86_64-linux, so it builds on `ml`. `ml` has no KVM: the disk
+image is assembled under emulation there (slow, but it works).
+
 ```sh
-nix eval .#nixosConfigurations.serv1.config.system.build.toplevel.drvPath
-nix build .#nixosConfigurations.serv1.config.system.build.toplevel \
-  --builders 'ssh-ng://ml@machine-learning.internal.yomitosh.media x86_64-linux'
+build() {
+  nix build "$@" --eval-store auto \
+    --store ssh-ng://ml@machine-learning.internal.yomitosh.media
+}
+
+build .#nixosConfigurations.serv1.config.system.build.toplevel --no-link
 ```
+
+## USB trial stick
+
+`serv1-usb` (`usb.nix`) is `base.nix` plus `trial.nix` as a disk image. It
+boots the real hardware with every internal disk locked read-only, so it can
+be tried while Proxmox stays installed, and it carries the `serv1` system to
+install onto the SN5100 without network.
+
+Build the image on `ml` and fetch it:
+
+```sh
+build .#packages.x86_64-linux.serv1-usb-image --no-link --print-out-paths
+nix copy --no-check-sigs \
+  --from ssh-ng://ml@machine-learning.internal.yomitosh.media <out path>
+```
+
+Write `<out path>/serv1-usb.img` to a stick of 16 GB or more. Check the
+device twice: `dd` overwrites whatever it is pointed at.
+
+```sh
+# macOS
+diskutil list external physical
+diskutil unmountDisk /dev/diskN
+sudo dd if=<out path>/serv1-usb.img of=/dev/rdiskN bs=4m && sync
+
+# Linux
+sudo dd if=<out path>/serv1-usb.img of=/dev/disk/by-id/usb-<stick> \
+  bs=4M oflag=direct status=progress
+```
+
+Boot it:
+
+1. Shut down every guest and then Proxmox. The stick takes the uplink and
+   the bridge MAC; `pve` must stay off for the whole trial.
+2. Plug the stick into a port that is not on the sonamesh USB controller
+   (`0000:02:00.3`).
+3. In the firmware boot menu (F11) pick the `UEFI:` entry for the stick, not
+   the legacy one.
+4. The console logs in as root. The host is `serv1-usb` on a DHCP lease:
+   `ssh root@serv1-usb.internal.yomitosh.media`.
+
+On the stick:
+
+```sh
+serv1-trial-check     # read-only report; exits 1 if a disk is not safe
+serv1-trial-install   # asks for `yes`; writes to the SN5100 and nothing else
+```
+
+Data disks can be looked at through read-only mounts: `-o ro,noload` for
+ext4, `-o ro,rescue=nologreplay` for btrfs.
+
+`serv1-trial-install` refuses unless
+`nvme-WD_Blue_SN5100_2TB_254578801216` is present and either blank or laid
+out by an earlier run. It registers "Linux Boot Manager" first in the
+firmware boot order. After it, boot the `trial` entry once from the SN5100,
+then put the Proxmox entry back first (`efibootmgr -o`, or the firmware
+setup) before ending the trial, or Proxmox will not come back by itself.
 
 ## Instances
 
