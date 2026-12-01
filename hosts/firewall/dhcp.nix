@@ -60,6 +60,7 @@
         "bc:24:11:3b:26:f1,knode3,10.1.5.73"
         "bc:24:11:8b:0c:40,knode4,10.1.5.74"
         "bc:24:11:49:c2:ee,video-recorder,10.1.5.105"
+        "ba:63:03:3d:db:ed,network-share,10.1.5.124" # Reserves the address; serv1 holds it statically once CT 202 is retired
         # IoT / VLAN 50 (10.1.50.0/24)
         "80:9d:65:5e:3a:34,x2d,10.1.50.114" # Static name: device has no friendly hostname
       ];
@@ -69,6 +70,8 @@
         "firewall.internal.yomitosh.media,10.1.10.1"
         "pve-firewall.internal.yomitosh.media,10.1.5.11"
         "pve.internal.yomitosh.media,10.1.5.12"
+        "serv1.internal.yomitosh.media,10.1.5.12"
+        "network-share.internal.yomitosh.media,10.1.5.124" # NAS on serv1; no lease once CT 202 is retired
         "yhld-vpsr1.internal.yomitosh.media,10.13.13.1"
       ];
 
