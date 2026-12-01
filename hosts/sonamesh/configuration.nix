@@ -9,6 +9,7 @@ in {
     ./airplay.nix
     ./disk-config.nix
     ./hardware-configuration.nix
+    ../shared/incus-guest.nix
     inputs.sonamesh.nixosModules.default
   ];
 
@@ -56,6 +57,9 @@ in {
     hostName = "sonamesh";
     domain = "internal.yomitosh.media";
     useDHCP = true;
+    # The single NIC is eth0 under any hypervisor; predictable names follow
+    # the PCI slot (ens18 on Proxmox, enp5s0 on Incus).
+    usePredictableInterfaceNames = false;
   };
 
   time.timeZone = "Europe/London";
@@ -128,7 +132,7 @@ in {
     };
     ptp = {
       enable = true;
-      interface = "ens18";
+      interface = "eth0";
       domain = 0;
     };
   };
