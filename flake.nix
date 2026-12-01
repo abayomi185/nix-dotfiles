@@ -158,20 +158,20 @@
       in
         import ./pkgs {inherit pkgs;}
         // inputs.nixpkgs-stable.lib.optionalAttrs (system == "x86_64-linux") {
-          # dd-able disk image of the serv1 USB trial stick
+          # dd-able disk image of the yhld-serv1 USB trial stick
           # NOTE: image builds ask for a `kvm` builder. The only x86_64
           # builder (ml) has no KVM and does not declare it; QEMU falls back
           # to emulation there, so do not ask.
-          serv1-usb-image =
+          yhld-serv1-usb-image =
             inputs.nixpkgs-stable.lib.overrideDerivation
-            self.nixosConfigurations.serv1-usb.config.system.build.image
+            self.nixosConfigurations.yhld-serv1-usb.config.system.build.image
             (_: {requiredSystemFeatures = [];});
         }
     );
 
     # VM tests, run with 'nix build .#checks.x86_64-linux.<name>'
     checks.x86_64-linux = {
-      serv1 = import ./hosts/serv1/test.nix {inherit inputs outputs;};
+      yhld-serv1 = import ./hosts/yhld-serv1/test.nix {inherit inputs outputs;};
     };
 
     # Formatter for your nix files, available through 'nix fmt'
@@ -313,11 +313,11 @@
     # Server and LXC node definitions
     nixosConfigurations = {
       # YHLD-SERV1: Incus host, NAS
-      serv1 = import ./hosts/serv1/default.nix {
+      yhld-serv1 = import ./hosts/yhld-serv1/default.nix {
         inherit inputs outputs;
       };
-      # USB stick to try serv1 on the hardware and install it
-      serv1-usb = import ./hosts/serv1/usb.nix {
+      # USB stick to try yhld-serv1 on the hardware and install it
+      yhld-serv1-usb = import ./hosts/yhld-serv1/usb.nix {
         inherit inputs outputs;
       };
       sonamesh = import ./hosts/sonamesh/default.nix {

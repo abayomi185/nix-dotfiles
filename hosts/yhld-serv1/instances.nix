@@ -1,4 +1,4 @@
-# Guests moved over from Proxmox, applied with `serv1-instances apply` (see
+# Guests moved over from Proxmox, applied with `yhld-serv1-instances apply` (see
 # instance-tools.nix). MACs are the Proxmox ones: every address on vmbr0 is a
 # DHCP lease keyed on MAC (hosts/firewall/dhcp.nix).
 {lib, ...}: let
@@ -84,9 +84,9 @@ in {
     "nfs-server.service"
   ];
 
-  serv1.instances = {
+  yhld-serv1.instances = {
     # ── NixOS VMs ─────────────────────────────────────────────────────────
-    # Disks: serv1-import-disk pve/vm-<vmid>-disk-1 <name>
+    # Disks: yhld-serv1-import-disk pve/vm-<vmid>-disk-1 <name>
     # The k3s server starts before its agents.
     knode1 = knode 701 30 "BC:24:11:24:10:3B" "BC:24:11:09:AB:21";
     knode2 = knode 702 20 "BC:24:11:34:E2:12" "BC:24:11:0A:46:A0";
@@ -117,7 +117,7 @@ in {
 
     # ── Containers ────────────────────────────────────────────────────────
     # Ubuntu 24.04. Rootfs:
-    #   serv1-import-disk /mnt/mospeed/images/250/vm-250-disk-0.raw machine-learning
+    #   yhld-serv1-import-disk /mnt/mospeed/images/250/vm-250-disk-0.raw machine-learning
     # eth1's static 10.0.7.250/24 is configured inside the guest.
     # Not exported: the 507G rootfs does not fit on mocrucial. No scheduled
     # snapshots either: a week of them on a rootfs this size and this busy
@@ -156,7 +156,7 @@ in {
         };
     };
 
-    # Ubuntu 20.04. Rootfs: serv1-import-disk pve/vm-602-disk-0 mysterium-node
+    # Ubuntu 20.04. Rootfs: yhld-serv1-import-disk pve/vm-602-disk-0 mysterium-node
     mysterium-node = {
       type = "container";
       description = "Proxmox CT 602";

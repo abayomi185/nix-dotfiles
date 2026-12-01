@@ -1,7 +1,7 @@
-# VM test of the serv1 modules (x86_64-linux only):
-#   nix build .#checks.x86_64-linux.serv1 -L
+# VM test of the yhld-serv1 modules (x86_64-linux only):
+#   nix build .#checks.x86_64-linux.yhld-serv1 -L
 #
-#   serv1   the installed system minus what needs the real box (disko, GPU,
+#   yhld-serv1   the installed system minus what needs the real box (disko, GPU,
 #           firmware) and with a test set of guests
 #   trial   the USB stick modules, with internal and USB disks attached
 {
@@ -54,14 +54,14 @@
   };
 in
   pkgs.testers.runNixOSTest {
-    name = "serv1";
+    name = "yhld-serv1";
     # The only x86_64 builder (ml) has no KVM and does not declare the `kvm`
     # feature; QEMU falls back to emulation, hence the long timeout.
     requiredFeatures.kvm = false;
     globalTimeout = 4 * 60 * 60;
     node.specialArgs = {inherit inputs outputs;};
 
-    nodes.serv1 = {lib, ...}: {
+    nodes.yhld-serv1 = {lib, ...}: {
       imports = [
         ./configuration.nix
         ./networking.nix
@@ -124,7 +124,7 @@ in
         "nfsv4" # the guest mounts an export and cannot load modules
       ];
 
-      serv1.instances = lib.mkForce {
+      yhld-serv1.instances = lib.mkForce {
         guest = {
           type = "container";
           config."boot.autostart" = "true";
@@ -214,7 +214,7 @@ in
 
 
       def refused(reason: str, args: str = "") -> str:
-          output = trial.fail(f"serv1-trial-install {args} 2>&1")
+          output = trial.fail(f"yhld-serv1-trial-install {args} 2>&1")
           assert reason in output, output
           return output
 
@@ -236,7 +236,7 @@ in
           trial.fail(f"zpool create -f tank {internal[0]}")
           assert not read_only(usb)
           trial.succeed(WRITE.format(usb))
-          print(trial.succeed("serv1-trial-check"))
+          print(trial.succeed("yhld-serv1-trial-check"))
 
       with subtest("the stick asks for a lease instead of taking the static address"):
           trial.succeed("grep -F 'DHCP=ipv4' /etc/systemd/network/20-vmbr0.network")
@@ -246,12 +246,12 @@ in
           assert "is blank" in refused("not booted through UEFI")
 
       with subtest("only the flag for the target lifts the lock, and only for the target"):
-          trial.succeed("touch /run/serv1-trial-install", f"blockdev --setrw {TARGET} {internal[0]}")
+          trial.succeed("touch /run/yhld-serv1-trial-install", f"blockdev --setrw {TARGET} {internal[0]}")
           retrigger()
           assert not read_only(TARGET)
           assert read_only(internal[0])
-          assert "unlocked by serv1-trial-install" in trial.succeed("serv1-trial-check")
-          trial.succeed("rm /run/serv1-trial-install")
+          assert "unlocked by yhld-serv1-trial-install" in trial.succeed("yhld-serv1-trial-check")
+          trial.succeed("rm /run/yhld-serv1-trial-install")
           retrigger()
           assert read_only(TARGET)
 
@@ -263,7 +263,7 @@ in
               "udevadm control --reload",
               f"blockdev --setrw {TARGET} {' '.join(internal)}",
           )
-          print(trial.fail("serv1-trial-check"))
+          print(trial.fail("yhld-serv1-trial-check"))
           trial.succeed(
               f"zpool create -f tank {internal[0]}",
               f"mkfs.btrfs -f {internal[1]}",
@@ -274,16 +274,16 @@ in
 
       with subtest("installer: refuses a target with foreign data, accepts its own layout"):
           trial.succeed(f"mkfs.ext4 -F {TARGET}", "udevadm settle")
-          refused("neither blank nor an earlier serv1 install")
+          refused("neither blank nor an earlier yhld-serv1 install")
           trial.succeed(
               f"wipefs -a {TARGET}",
               f"printf 'label: gpt\\nsize=64M, name=disk-main-esp\\nsize=64M, name=disk-main-root\\nname=disk-main-zfs\\n' | sfdisk {TARGET}",
               "udevadm settle",
           )
           refused("pass --reinstall to wipe it")
-          assert "earlier serv1 install" in refused("not booted through UEFI", "--reinstall")
+          assert "earlier yhld-serv1 install" in refused("not booted through UEFI", "--reinstall")
           trial.succeed(f"sfdisk --part-label {TARGET} 3 data", "udevadm settle")
-          refused("neither blank nor an earlier serv1 install")
+          refused("neither blank nor an earlier yhld-serv1 install")
 
       trial.shutdown()
       trial.start()
@@ -305,7 +305,7 @@ in
           trial.succeed("lvs pve/vm-100-disk-0")
           trial.fail(DM)
           trial.fail(WRITE.format(disk("zfs")))
-          print(trial.succeed("serv1-trial-check"))
+          print(trial.succeed("yhld-serv1-trial-check"))
 
       with subtest("incus starts on demand, on a dir pool on the stick"):
           trial.fail("systemctl is-active incus.service")
@@ -315,33 +315,33 @@ in
 
       trial.shutdown()
 
-      # ── serv1 ─────────────────────────────────────────────────────────────
+      # ── yhld-serv1 ─────────────────────────────────────────────────────────────
       def check_host_network() -> None:
           for dev, addresses in {"vmbr0": ["10.1.5.12/24", "10.1.5.124/24"], "vmbr2": ["10.0.7.1/24", "10.0.7.202/24"]}.items():
-              serv1.wait_until_succeeds(f"ip -4 -o addr show dev {dev} | grep -F 'inet {addresses[1]} '", timeout=120)
+              yhld_serv1.wait_until_succeeds(f"ip -4 -o addr show dev {dev} | grep -F 'inet {addresses[1]} '", timeout=120)
               # The host's own address comes first: it is the source address.
-              serv1.succeed(f"ip -4 -o addr show dev {dev} | head -n 1 | grep -F 'inet {addresses[0]} '")
+              yhld_serv1.succeed(f"ip -4 -o addr show dev {dev} | head -n 1 | grep -F 'inet {addresses[0]} '")
           for table in ["iptables", "ip6tables", "arptables"]:
-              assert serv1.succeed(f"sysctl -n net.bridge.bridge-nf-call-{table}").strip() == "0"
+              assert yhld_serv1.succeed(f"sysctl -n net.bridge.bridge-nf-call-{table}").strip() == "0"
 
 
       def guest(command: str) -> str:
-          return serv1.succeed(f"incus exec guest --disable-stdin -- /run/current-system/sw/bin/bash -lc '{command}'")
+          return yhld_serv1.succeed(f"incus exec guest --disable-stdin -- /run/current-system/sw/bin/bash -lc '{command}'")
 
 
       def wait_for_guest() -> None:
-          serv1.wait_until_succeeds(
+          yhld_serv1.wait_until_succeeds(
               "incus exec guest --disable-stdin -- /run/current-system/sw/bin/systemctl is-active multi-user.target",
               timeout=900,
           )
 
 
-      serv1.wait_for_unit("multi-user.target")
+      yhld_serv1.wait_for_unit("multi-user.target")
 
       with subtest("first boot: lay out what disko and Proxmox leave behind"):
           # Without pool `ssd` Incus must not start on some other storage.
-          serv1.fail("systemctl is-active incus.service")
-          serv1.succeed(
+          yhld_serv1.fail("systemctl is-active incus.service")
+          yhld_serv1.succeed(
               "zpool create -o ashift=12 -O mountpoint=none -O compression=lz4 ssd /dev/vdb",
               "zfs create -o mountpoint=none ssd/incus",
               "vgcreate pve /dev/vdc",
@@ -349,104 +349,104 @@ in
               f"lvcreate {LVM_RW} --thin -V 64M -n vm-900-disk-0 pve/data",
               "dd if=/dev/urandom of=/dev/pve/vm-900-disk-0 bs=1M count=48 conv=fsync",
           )
-          checksum = serv1.succeed("sha256sum < /dev/pve/vm-900-disk-0").split()[0]
+          checksum = yhld_serv1.succeed("sha256sum < /dev/pve/vm-900-disk-0").split()[0]
           for mount in ["mofp0", "mospeed", "mopower", "mocrucial"]:
-              serv1.wait_for_unit(f"mnt-{mount}.mount")
-          serv1.succeed(
+              yhld_serv1.wait_for_unit(f"mnt-{mount}.mount")
+          yhld_serv1.succeed(
               "mkdir -p /mnt/mospeed/swarm-config /mnt/mopower/swarm-data /mnt/mofp0/data/NAS-YOM"
               " /mnt/mofp0/kubernetes/home-cluster/configs /mnt/mofp0/kubernetes/home-cluster/data"
           )
-          serv1.shutdown()
+          yhld_serv1.shutdown()
 
-      serv1.start()
-      serv1.wait_for_unit("multi-user.target")
+      yhld_serv1.start()
+      yhld_serv1.wait_for_unit("multi-user.target")
 
       with subtest("bridges hold every address before any guest exists"):
           check_host_network()
 
       with subtest("no LVM volume is active after boot"):
-          serv1.fail(DM)
+          yhld_serv1.fail(DM)
 
       with subtest("preseed applies on the zfs pool, and again after a daemon restart"):
-          serv1.wait_for_unit("incus-preseed.service")
-          serv1.succeed(
+          yhld_serv1.wait_for_unit("incus-preseed.service")
+          yhld_serv1.succeed(
               "incus storage show default | grep -F 'driver: zfs'",
               "incus storage show default | grep -F 'source: ssd/incus'",
               "incus profile show default | grep -F 'snapshots.expiry: 7d'",
               "incus profile show vm | grep -F 'security.secureboot'",
           )
-          first = serv1.succeed("systemctl show -P InvocationID incus-preseed.service")
-          serv1.succeed("systemctl restart incus.service")
-          serv1.wait_for_unit("incus-preseed.service")
-          assert first != serv1.succeed("systemctl show -P InvocationID incus-preseed.service")
+          first = yhld_serv1.succeed("systemctl show -P InvocationID incus-preseed.service")
+          yhld_serv1.succeed("systemctl restart incus.service")
+          yhld_serv1.wait_for_unit("incus-preseed.service")
+          assert first != yhld_serv1.succeed("systemctl show -P InvocationID incus-preseed.service")
 
       with subtest("shares are up"):
           for unit in ["nfs-server", "samba-smbd", "vsftpd", "avahi-daemon"]:
-              serv1.wait_for_unit(f"{unit}.service")
+              yhld_serv1.wait_for_unit(f"{unit}.service")
 
       with subtest("a Proxmox guest disk does not activate by accident"):
-          serv1.fail("lvchange -ay -K pve/vm-900-disk-0")
-          serv1.fail(DM)
+          yhld_serv1.fail("lvchange -ay -K pve/vm-900-disk-0")
+          yhld_serv1.fail(DM)
 
       with subtest("Proxmox disk import into a stopped VM"):
           zvol = "ssd/incus/virtual-machines/vm.block"
-          serv1.succeed("serv1-instances apply vm", "serv1-instances diff vm", "serv1-import-disk pve/vm-900-disk-0 vm")
+          yhld_serv1.succeed("yhld-serv1-instances apply vm", "yhld-serv1-instances diff vm", "yhld-serv1-import-disk pve/vm-900-disk-0 vm")
           # The tool left the volume inactive and the zvol hidden again.
-          serv1.fail(DM)
-          assert serv1.succeed(f"zfs get -H -o value volmode {zvol}").strip() == "none"
-          serv1.succeed(f"zfs set volmode=dev {zvol}", "udevadm settle")
-          copied = serv1.succeed(f"head -c {64 * 1024 * 1024} /dev/zvol/{zvol} | sha256sum").split()[0]
-          serv1.succeed(f"zfs set volmode=none {zvol}")
+          yhld_serv1.fail(DM)
+          assert yhld_serv1.succeed(f"zfs get -H -o value volmode {zvol}").strip() == "none"
+          yhld_serv1.succeed(f"zfs set volmode=dev {zvol}", "udevadm settle")
+          copied = yhld_serv1.succeed(f"head -c {64 * 1024 * 1024} /dev/zvol/{zvol} | sha256sum").split()[0]
+          yhld_serv1.succeed(f"zfs set volmode=none {zvol}")
           assert copied == checksum, f"zvol {copied} != volume {checksum}"
           # The source is what it was.
-          serv1.succeed(f"lvchange -ay -K {LVM_RW} pve/vm-900-disk-0", "udevadm settle")
-          assert serv1.succeed("sha256sum < /dev/pve/vm-900-disk-0").split()[0] == checksum
-          serv1.succeed("lvchange -an pve/vm-900-disk-0")
-          serv1.fail(DM)
+          yhld_serv1.succeed(f"lvchange -ay -K {LVM_RW} pve/vm-900-disk-0", "udevadm settle")
+          assert yhld_serv1.succeed("sha256sum < /dev/pve/vm-900-disk-0").split()[0] == checksum
+          yhld_serv1.succeed("lvchange -an pve/vm-900-disk-0")
+          yhld_serv1.fail(DM)
 
       with subtest("declared container: created, rootfs imported, started"):
-          serv1.fail("serv1-instances diff guest")
-          serv1.succeed(
-              "serv1-instances apply guest",
-              "serv1-instances diff guest",
-              "serv1-import-disk ${guestImage}/nixos-lxc-image-x86_64-linux.squashfs guest",
+          yhld_serv1.fail("yhld-serv1-instances diff guest")
+          yhld_serv1.succeed(
+              "yhld-serv1-instances apply guest",
+              "yhld-serv1-instances diff guest",
+              "yhld-serv1-import-disk ${guestImage}/nixos-lxc-image-x86_64-linux.squashfs guest",
               "incus start guest",
           )
           wait_for_guest()
           assert guest("cat /sys/class/net/eth0/address").strip() == "${guestMac}"
-          serv1.succeed("bridge link show master vmbr0 | grep -F veth", "bridge link show master vmbr2 | grep -F veth")
+          yhld_serv1.succeed("bridge link show master vmbr0 | grep -F veth", "bridge link show master vmbr2 | grep -F veth")
           guest("ping -c 3 10.0.7.1 && ping -c 3 10.1.5.12")
 
       with subtest("applying again changes nothing and keeps Incus's own keys"):
-          before = serv1.succeed("incus config show guest")
+          before = yhld_serv1.succeed("incus config show guest")
           assert "volatile.eth1.hwaddr" in before
-          serv1.succeed("serv1-instances apply guest", "serv1-instances diff guest")
-          assert before == serv1.succeed("incus config show guest")
+          yhld_serv1.succeed("yhld-serv1-instances apply guest", "yhld-serv1-instances diff guest")
+          assert before == yhld_serv1.succeed("incus config show guest")
 
       with subtest("guest mounts an export over the cluster bridge"):
           # NFS mounts need a privileged container; this is also drift.
-          serv1.succeed("incus stop guest", "incus config set guest security.privileged=true", "incus start guest")
+          yhld_serv1.succeed("incus stop guest", "incus config set guest security.privileged=true", "incus start guest")
           wait_for_guest()
           guest("showmount -e 10.0.7.202 | grep -F NAS-YOM")
           guest("mkdir -p /mnt && mount -t nfs 10.0.7.202:/mnt/mofp0/data/NAS-YOM /mnt && echo hello > /mnt/from-guest && umount /mnt")
-          assert serv1.succeed("cat /mnt/mofp0/data/NAS-YOM/from-guest").strip() == "hello"
+          assert yhld_serv1.succeed("cat /mnt/mofp0/data/NAS-YOM/from-guest").strip() == "hello"
 
       with subtest("drift shows in diff and apply removes it"):
-          serv1.fail("serv1-instances diff guest")
-          serv1.succeed("incus stop guest", "serv1-instances apply guest", "serv1-instances diff guest")
+          yhld_serv1.fail("yhld-serv1-instances diff guest")
+          yhld_serv1.succeed("incus stop guest", "yhld-serv1-instances apply guest", "yhld-serv1-instances diff guest")
           # A guest that has run under Incus is not overwritten by mistake.
-          output = serv1.fail("serv1-import-disk ${guestImage}/nixos-lxc-image-x86_64-linux.squashfs guest 2>&1")
+          output = yhld_serv1.fail("yhld-serv1-import-disk ${guestImage}/nixos-lxc-image-x86_64-linux.squashfs guest 2>&1")
           assert "has run under Incus" in output, output
 
-      serv1.shutdown()
-      serv1.start()
-      serv1.wait_for_unit("multi-user.target")
+      yhld_serv1.shutdown()
+      yhld_serv1.start()
+      yhld_serv1.wait_for_unit("multi-user.target")
 
       with subtest("after a reboot: preseed, addresses, guest autostart, nothing of Proxmox active"):
-          serv1.wait_for_unit("incus-preseed.service")
+          yhld_serv1.wait_for_unit("incus-preseed.service")
           check_host_network()
-          serv1.succeed("systemctl show -P After incus.service | grep -F mnt-mofp0.mount | grep -F nfs-server.service")
+          yhld_serv1.succeed("systemctl show -P After incus.service | grep -F mnt-mofp0.mount | grep -F nfs-server.service")
           wait_for_guest()
-          serv1.fail(DM)
+          yhld_serv1.fail(DM)
     '';
   }

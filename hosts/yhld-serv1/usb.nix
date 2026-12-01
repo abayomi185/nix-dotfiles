@@ -1,5 +1,5 @@
 # USB trial stick for YHLD-SERV1; see README.md. The disk image is
-# `config.system.build.image` (packages.x86_64-linux.serv1-usb-image).
+# `config.system.build.image` (packages.x86_64-linux.yhld-serv1-usb-image).
 {
   inputs,
   outputs,
@@ -17,7 +17,7 @@ inputs.nixpkgs-stable.lib.nixosSystem {
       imports = [(modulesPath + "/virtualisation/disk-image.nix")];
       image = {
         format = "raw";
-        baseName = "serv1-usb";
+        baseName = "yhld-serv1-usb";
       };
     })
   ];
