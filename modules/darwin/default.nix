@@ -10,4 +10,6 @@
   homebrew = import ./homebrew.nix;
 
   mas = import ./mas;
+
+  spotlight = import ./spotlight.nix;
 }

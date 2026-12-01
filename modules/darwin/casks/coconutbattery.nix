@@ -1,3 +1,3 @@
 {
-  homebrew.casks = [ "coconutbattery" ];
+  homebrew.casks = ["coconutbattery"];
 }
