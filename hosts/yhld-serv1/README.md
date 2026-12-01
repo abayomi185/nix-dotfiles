@@ -10,42 +10,27 @@ Not deployed yet. Installing touches only the WD Blue SN5100; the Kingston
 
 ## Modules
 
-`base.nix` is everything that is safe to boot on the box without touching its
-disks. The USB trial stick imports it too.
-
 | Module | Concern |
 | --- | --- |
-| `configuration.nix` | boot loader, users, SSH, Nix, CPU tuning |
+| `configuration.nix` | boot loader (never writes NVRAM), users, SSH, Nix, CPU tuning |
 | `hardware-configuration.nix` | kernel modules, microcode |
 | `networking.nix` | `vmbr0` (10.1.5.12, X520 by MAC), `vmbr2` (10.0.7.1), firewall backend |
-| `storage-base.nix` | LVM never auto-activates, ZFS imports only named pools |
-| `gpu.nix` | RTX 3090 bound to vfio-pci for knode6; no host GPU driver |
-| `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
-| `instance-tools.nix` | `yhld-serv1.instances` option, `yhld-serv1-instances`, `yhld-serv1-import-disk` |
-
-`trial.nix` is only on the stick: the read-only lock on internal disks,
-`yhld-serv1-trial-check` and `yhld-serv1-trial-install`.
-
-Added by `default.nix` for the installed system:
-
-| Module | Concern |
-| --- | --- |
+| `gpu.nix` | RTX 3090 bound to vfio-pci for a later GPU VM; no host GPU driver |
+| `check.nix` | `yhld-serv1-check`, a read-only hardware and state report |
 | `disko-config.nix` | SN5100: ESP, ext4 root, ZFS pool `ssd`; 889G in all, so it fits the Kingston later |
+| `storage-base.nix` | Proxmox LVs never activate, ZFS imports only named pools |
 | `guest-pool.nix` | imports `ssd`, Incus pool on `ssd/incus`, ZFS scrub |
 | `storage.nix` | data disks by UUID, btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202 |
+| `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
+| `instance-tools.nix` | `yhld-serv1.instances` option, `yhld-serv1-instances`, `yhld-serv1-import-disk` |
 | `instances.nix` | the guests moved over from Proxmox |
 | `backups.nix` | weekly `incus export` to `/mnt/mocrucial/incus-backups` |
-
-The boot menu has a second entry, `trial` (`specialisation.trial`): base,
-disk layout and guest pool only. No data disk is mounted, nothing is shared
-and CT 202's addresses are not taken. Incus starts on the first `incus`
-command and then starts any guest set to autostart.
 
 ## Build
 
 Everything is x86_64-linux, so it builds on `ml`. `ml` has no KVM: the VM
-test and the disk image run under emulation there (slow, but they run).
+test runs under emulation there (slow, but it runs).
 
 ```sh
 build() {
@@ -57,70 +42,79 @@ build .#nixosConfigurations.yhld-serv1.config.system.build.toplevel --no-link
 build .#checks.x86_64-linux.yhld-serv1 --no-link -L   # VM test, about 35 min
 ```
 
-The VM test (`test.nix`) boots two machines. `yhld-serv1` runs the installed
-modules with a test set of guests: bridge addresses, preseed on a ZFS pool,
-shares, `yhld-serv1-instances`, `yhld-serv1-import-disk` for a container and a VM
-disk, an NFS mount from a guest, reboots. `trial` runs the stick modules
-with NVMe, SCSI and USB disks: the read-only lock, `yhld-serv1-trial-check` and
-what `yhld-serv1-trial-install` refuses.
+The VM test (`test.nix`) runs the host modules with a test set of guests:
+bridge addresses, preseed on a ZFS pool, shares, `yhld-serv1-instances`,
+`yhld-serv1-import-disk` for a container and a VM disk, an NFS mount from a
+guest, `yhld-serv1-check`, reboots.
 
-## USB trial stick
+## Install
 
-`yhld-serv1-usb` (`usb.nix`) is `base.nix` plus `trial.nix` as a disk image. It
-boots the real hardware with every internal disk locked read-only, so it can
-be tried while Proxmox stays installed, and it carries the `yhld-serv1` system to
-install onto the SN5100 without network.
+Done while Proxmox runs, from a throwaway VM on `pve` that gets the blank
+SN5100 as its only disk (it can't be a PCI passthrough: it shares an IOMMU
+group with the `mofp0` drives). Nothing else on the box is touched, and
+firmware NVRAM is never written, so Proxmox stays first in the boot order.
 
-Build the image on `ml` and fetch it:
+On `pve`, as root. The installer is `livecd.iso` (`hosts/livecd`, root SSH
+with the shared keys), already in `local:iso`:
 
 ```sh
-build .#packages.x86_64-linux.yhld-serv1-usb-image --no-link --print-out-paths
+qm create 990 --name yhld-serv1-install --onboot 0 \
+  --machine q35 --bios ovmf --cpu host --cores 8 --memory 8192 \
+  --net0 virtio,bridge=vmbr0 --scsihw virtio-scsi-single \
+  --scsi0 /dev/disk/by-id/nvme-WD_Blue_SN5100_2TB_254578801216,serial=SN5100 \
+  --ide2 local:iso/livecd.iso,media=cdrom --boot order=ide2
+qm start 990
+```
+
+Over SSH as root on the VM (its address is in the Proxmox UI), give the
+SN5100 the name `disko-config.nix` uses; the VM sees it as `sda`:
+
+```sh
+lsblk -do NAME,SIZE,SERIAL        # sda 1.8T SN5100
+mkdir -p /run/udev/rules.d
+echo 'KERNEL=="sda", SYMLINK+="disk/by-id/nvme-WD_Blue_SN5100_2TB_254578801216"' \
+  > /run/udev/rules.d/99-sn5100.rules
+udevadm control --reload && udevadm trigger --settle
+```
+
+From the Mac, build on `ml`, fetch the result (the flake needs `nix-secrets`,
+so the installer can't evaluate it) and install:
+
+```sh
+cfg=.#nixosConfigurations.yhld-serv1.config.system.build
+disko=$(build --no-link --print-out-paths $cfg.diskoScript)
+system=$(build --no-link --print-out-paths $cfg.toplevel)
 nix copy --no-check-sigs \
-  --from ssh-ng://ml@machine-learning.internal.yomitosh.media <out path>
+  --from ssh-ng://ml@machine-learning.internal.yomitosh.media "$disko" "$system"
+nix run github:nix-community/nixos-anywhere -- \
+  --store-paths "$disko" "$system" --phases disko,install root@<VM address>
+ssh root@<VM address> poweroff
 ```
 
-Write `<out path>/yhld-serv1-usb.img` to a stick of 32 GB or more. Check the
-device twice: `dd` overwrites whatever it is pointed at.
+Don't boot the installed system in the VM: it would take `pve`'s address.
+
+Back on `pve`: `qm set 990 --delete scsi0 && qm destroy 990`.
+
+## Trying it on the hardware
+
+Proxmox and every guest are down for this. Shut down Proxmox, then in the
+firmware boot menu (F11) pick the SN5100's `UEFI` entry. The host comes up as
+it will after cutover, minus the guests: it mounts the data disks, serves the
+shares and takes CT 202's addresses. The Proxmox LVs stay inactive.
 
 ```sh
-# macOS
-diskutil list external physical
-diskutil unmountDisk /dev/diskN
-sudo dd if=<out path>/yhld-serv1-usb.img of=/dev/rdiskN bs=4m && sync
-
-# Linux
-sudo dd if=<out path>/yhld-serv1-usb.img of=/dev/disk/by-id/usb-<stick> \
-  bs=4M oflag=direct status=progress
+ssh yom@10.1.5.12        # same address as pve: expect a host key warning
+sudo yhld-serv1-check
 ```
 
-Boot it:
-
-1. Shut down every guest and then Proxmox. The stick takes the uplink and
-   the bridge MAC; `pve` must stay off for the whole trial.
-2. Plug the stick into a port that is not on the sonamesh USB controller
-   (`0000:02:00.3`).
-3. In the firmware boot menu (F11) pick the `UEFI:` entry for the stick, not
-   the legacy one.
-4. The console logs in as root. The host is `yhld-serv1-usb` on a DHCP lease:
-   `ssh root@yhld-serv1-usb.internal.yomitosh.media`.
-
-On the stick:
+A plain reboot goes back to Proxmox. At cutover, register the SN5100 and put
+it first:
 
 ```sh
-yhld-serv1-trial-check     # read-only report; exits 1 if a disk is not safe
-yhld-serv1-trial-install   # asks for `yes`; writes to the SN5100 and nothing else
+efibootmgr --create --disk /dev/disk/by-id/nvme-WD_Blue_SN5100_2TB_254578801216 \
+  --part 1 --label "Linux Boot Manager" --loader '\EFI\systemd\systemd-bootx64.efi'
+efibootmgr -o <new entry>,<Proxmox entry>,…
 ```
-
-Data disks can be looked at through read-only mounts: `-o ro,noload` for
-ext4, `-o ro,rescue=nologreplay` for btrfs.
-
-`yhld-serv1-trial-install` refuses unless
-`nvme-WD_Blue_SN5100_2TB_254578801216` is present and either blank or laid
-out by an earlier run (then only with `--reinstall`, since after cutover
-that disk holds every guest). It registers "Linux Boot Manager" first in the
-firmware boot order. After it, boot the `trial` entry once from the SN5100,
-then put the Proxmox entry back first (`efibootmgr -o`, or the firmware
-setup) before ending the trial, or Proxmox will not come back by itself.
 
 ## Instances
 
@@ -132,17 +126,6 @@ yhld-serv1-instances diff              # declared vs live
 yhld-serv1-instances apply knode3      # create if missing, else update
 yhld-serv1-import-disk pve/vm-703-disk-1 knode3   # copy the Proxmox disk in
 incus start knode3
-```
-
-knode6 is new rather than imported: create it, boot a NixOS installer ISO
-in it, then install `.#knode6` over SSH with nixos-anywhere
-(`hosts/knode/README.md`):
-
-```sh
-yhld-serv1-instances apply knode6
-incus config device add knode6 installer disk source=/root/nixos-minimal.iso boot.priority=10
-incus start knode6 --console
-# after nixos-anywhere: incus config device remove knode6 installer
 ```
 
 `yhld-serv1-import-disk` copies with `dd`, checks with `cmp`, and refuses an
