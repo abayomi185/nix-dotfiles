@@ -79,7 +79,7 @@ nix copy --no-check-sigs \
   --from ssh-ng://ml@machine-learning.internal.yomitosh.media <out path>
 ```
 
-Write `<out path>/serv1-usb.img` to a stick of 16 GB or more. Check the
+Write `<out path>/serv1-usb.img` to a stick of 32 GB or more. Check the
 device twice: `dd` overwrites whatever it is pointed at.
 
 ```sh
@@ -116,7 +116,8 @@ ext4, `-o ro,rescue=nologreplay` for btrfs.
 
 `serv1-trial-install` refuses unless
 `nvme-WD_Blue_SN5100_2TB_254578801216` is present and either blank or laid
-out by an earlier run. It registers "Linux Boot Manager" first in the
+out by an earlier run (then only with `--reinstall`, since after cutover
+that disk holds every guest). It registers "Linux Boot Manager" first in the
 firmware boot order. After it, boot the `trial` entry once from the SN5100,
 then put the Proxmox entry back first (`efibootmgr -o`, or the firmware
 setup) before ending the trial, or Proxmox will not come back by itself.
@@ -132,6 +133,9 @@ serv1-instances apply knode3      # create if missing, else update
 serv1-import-disk pve/vm-703-disk-1 knode3   # copy the Proxmox disk in
 incus start knode3
 ```
+
+`serv1-import-disk` copies with `dd`, checks with `cmp`, and refuses an
+instance that has already run under Incus unless given `--force`.
 
 `apply` replaces an instance's config and devices with what is declared and
 keeps the keys Incus manages (`volatile.*`, `image.*`). It never deletes an
