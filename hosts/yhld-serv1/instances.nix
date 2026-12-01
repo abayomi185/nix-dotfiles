@@ -33,7 +33,8 @@
   exported."user.backup" = "true";
 
   vm = {
-    vmid,
+    vmid ? null,
+    description ? "Proxmox VM ${toString vmid}",
     cpu,
     memory,
     disk,
@@ -43,7 +44,7 @@
     backup ? true,
   }: {
     type = "virtual-machine";
-    description = "Proxmox VM ${toString vmid}";
+    inherit description;
     profiles = ["default" "vm"];
     config =
       {
@@ -73,8 +74,8 @@ in {
   # Incus starts autostart guests as soon as its daemon is up
   # (NixOS only wires incus-startup.service without socket activation, where
   # it merely waits for the daemon), so the daemon
-  # waits for what the guests use: machine-learning binds /mnt/mofp0 and the
-  # k8s nodes mount the NFS exports. Ordering only: a missing data disk
+  # waits for what the guests use: knode6 shares /mnt/mofp0 and the k8s
+  # nodes mount the NFS exports. Ordering only: a missing data disk
   # delays the guests, it does not keep them down.
   systemd.services.incus.after = [
     "mnt-mofp0.mount"
@@ -91,6 +92,37 @@ in {
     knode1 = knode 701 30 "BC:24:11:24:10:3B" "BC:24:11:09:AB:21";
     knode2 = knode 702 20 "BC:24:11:34:E2:12" "BC:24:11:0A:46:A0";
     knode3 = knode 703 20 "BC:24:11:3B:26:F1" "BC:24:11:2B:93:43";
+
+    # Replaces machine-learning (CT 250, not migrated): GPU apps run as k8s
+    # pods (home-ops `gpu` RuntimeClass). Installed fresh with nixos-anywhere
+    # (.#knode6), so its one disk is /dev/sda.
+    knode6 = vm {
+      description = "k3s GPU agent";
+      priority = 20;
+      backup = false;
+      cpu = 10;
+      memory = "32GiB";
+      disk = "128GiB";
+      nics = [
+        (nic "eth0" "vmbr0" "bc:24:11:76:ba:30")
+        (nic "eth1" "vmbr2" "bc:24:11:46:07:06")
+      ];
+      devices = {
+        # RTX 3090, held by vfio-pci on the host (gpu.nix).
+        gpu = {
+          type = "gpu";
+          gputype = "physical";
+          pci = "0000:81:00.0";
+        };
+        # Models and outputs, at the same path as in CT 250 (virtiofs,
+        # mounted by the Incus agent).
+        exports = {
+          type = "disk";
+          source = "/mnt/mofp0/data/machine_learning";
+          path = "/exports";
+        };
+      };
+    };
 
     sonamesh = vm {
       vmid = 301;
@@ -116,46 +148,6 @@ in {
     };
 
     # ── Containers ────────────────────────────────────────────────────────
-    # Ubuntu 24.04. Rootfs:
-    #   yhld-serv1-import-disk /mnt/mospeed/images/250/vm-250-disk-0.raw machine-learning
-    # eth1's static 10.0.7.250/24 is configured inside the guest.
-    # Not exported: the 507G rootfs does not fit on mocrucial. No scheduled
-    # snapshots either: a week of them on a rootfs this size and this busy
-    # could fill the single-disk guest pool.
-    machine-learning = {
-      type = "container";
-      description = "Proxmox CT 250";
-      config =
-        {
-          "limits.cpu" = "10";
-          "limits.memory" = "64GiB";
-          "security.nesting" = "true";
-          "snapshots.schedule" = "@never";
-          # Owner of the shared data on the host; see `exports` below.
-          "raw.idmap" = ''
-            uid 1001 1001
-            gid 100 100'';
-        }
-        // autostart 5;
-      devices =
-        nic "eth0" "vmbr0" "4A:23:40:4C:78:7B"
-        // nic "eth1" "vmbr2" "42:EB:1A:B1:49:F2"
-        // {
-          # RTX 3090; the guest brings its own userspace (see gpu.nix).
-          gpu = {
-            type = "gpu";
-            gputype = "physical";
-            pci = "0000:81:00.0";
-            mode = "0666";
-          };
-          exports = {
-            type = "disk";
-            source = "/mnt/mofp0/data/machine_learning";
-            path = "/exports";
-          };
-        };
-    };
-
     # Ubuntu 20.04. Rootfs: yhld-serv1-import-disk pve/vm-602-disk-0 mysterium-node
     mysterium-node = {
       type = "container";
@@ -171,8 +163,8 @@ in {
       devices = nic "eth0" "vmbr0" "82:FB:1D:97:39:C5";
     };
 
-    # Not migrated: 202 network-share (now shares.nix), 150 PBS and
-    # 191 gpu-powersave (retired).
+    # Not migrated: 202 network-share (now shares.nix), 250 machine-learning
+    # (now knode6), 150 PBS and 191 gpu-powersave (retired).
     # TODO(D9): 290 testbench. TODO(D10): stopped legacy guests.
   };
 }
