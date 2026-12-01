@@ -21,7 +21,10 @@
   };
   relayUdpPort = port: port + 1000;
 in {
-  imports = ["${modulesPath}/profiles/qemu-guest.nix"];
+  imports = [
+    "${modulesPath}/profiles/qemu-guest.nix"
+    ../shared/incus-guest.nix
+  ];
 
   boot.loader.grub = {
     enable = true;
