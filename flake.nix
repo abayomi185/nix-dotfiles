@@ -297,6 +297,10 @@
 
     # Server and LXC node definitions
     nixosConfigurations = {
+      # YHLD-SERV1: Incus host, NAS
+      serv1 = import ./hosts/serv1/default.nix {
+        inherit inputs outputs;
+      };
       sonamesh = import ./hosts/sonamesh/default.nix {
         inherit inputs outputs;
       };
