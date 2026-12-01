@@ -1,5 +1,5 @@
-# Data disks and the guest pool of the installed system. The rules that keep
-# every other disk untouched are in storage-base.nix.
+# Data disks of the installed system. The rules that keep every other disk
+# untouched are in storage-base.nix; the guest pool is in guest-pool.nix.
 {
   # ── Existing data disks ─────────────────────────────────────────────────
   # Same UUIDs, paths and options as the Proxmox fstab: the paths are baked
@@ -31,22 +31,6 @@
     };
   };
 
-  # ── Guest pool ──────────────────────────────────────────────────────────
-  # Pool `ssd` is created by disko (disko-config.nix). Incus gets a dataset,
-  # never a block device: a block device as `source` would be formatted.
-  boot.zfs.extraPools = ["ssd"];
-  virtualisation.incus.preseed.storage_pools = [
-    {
-      name = "default";
-      driver = "zfs";
-      config.source = "ssd/incus";
-    }
-  ];
-  systemd.services.incus = {
-    requires = ["zfs-import-ssd.service"];
-    after = ["zfs-import-ssd.service"];
-  };
-
   # ── Maintenance ─────────────────────────────────────────────────────────
   # Monthly. mofp0 has no redundancy (data profile `single`), so a scrub
   # only detects damage; it had never been scrubbed on Proxmox.
@@ -54,7 +38,6 @@
     enable = true;
     fileSystems = ["/mnt/mofp0"];
   };
-  services.zfs.autoScrub.enable = true;
 
   # Results go to the journal and logged-in terminals.
   # TODO(D8): mail alerts need a host key in nix-secrets for msmtp.

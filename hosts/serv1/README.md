@@ -28,10 +28,16 @@ Added by `default.nix` for the installed system:
 | Module | Concern |
 | --- | --- |
 | `disko-config.nix` | SN5100: ESP, ext4 root, ZFS pool `ssd` |
-| `storage.nix` | data disks by UUID, Incus pool on `ssd/incus`, scrubs, smartd |
+| `guest-pool.nix` | imports `ssd`, Incus pool on `ssd/incus`, ZFS scrub |
+| `storage.nix` | data disks by UUID, btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202 |
 | `instances.nix` | the guests moved over from Proxmox |
 | `backups.nix` | weekly `incus export` to `/mnt/mocrucial/incus-backups` |
+
+The boot menu has a second entry, `trial` (`specialisation.trial`): base,
+disk layout and guest pool only. No data disk is mounted, nothing is shared
+and CT 202's addresses are not taken. Incus starts on the first `incus`
+command and then starts any guest set to autostart.
 
 ## Build
 
