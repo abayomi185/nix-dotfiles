@@ -1,5 +1,5 @@
-# RTX 3090: passed through to the knode6 VM (instances.nix), which runs the
-# NVIDIA driver itself. The host never loads a GPU driver: vfio-pci claims
+# RTX 3090: kept for a later GPU VM (knode6, which runs the NVIDIA driver
+# itself). The host never loads a GPU driver: vfio-pci claims
 # both functions (VGA and HDMI audio) at boot, before nouveau or
 # snd_hda_intel can.
 {
