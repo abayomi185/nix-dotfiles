@@ -30,7 +30,7 @@ Added by `default.nix` for the installed system:
 
 | Module | Concern |
 | --- | --- |
-| `disko-config.nix` | SN5100: ESP, ext4 root, ZFS pool `ssd` |
+| `disko-config.nix` | SN5100: ESP, ext4 root, ZFS pool `ssd`; 889G in all, so it fits the Kingston later |
 | `guest-pool.nix` | imports `ssd`, Incus pool on `ssd/incus`, ZFS scrub |
 | `storage.nix` | data disks by UUID, btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202 |
