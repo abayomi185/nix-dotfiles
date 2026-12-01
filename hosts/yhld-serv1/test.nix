@@ -68,7 +68,7 @@ in
         cores = 4;
         memorySize = 4096;
         emptyDiskImages = [
-          8192 # vdb: pool `ssd`
+          8192 # vdb: pool `yhlp-gues1`
           1024 # vdc: VG `pve`
           512 # vdd: mofp0
           512 # vde: mospeed
@@ -174,11 +174,11 @@ in
       yhld_serv1.wait_for_unit("multi-user.target")
 
       with subtest("first boot: lay out what disko and Proxmox leave behind"):
-          # Without pool `ssd` Incus must not start on some other storage.
+          # Without pool `yhlp-gues1` Incus must not start on some other storage.
           yhld_serv1.fail("systemctl is-active incus.service")
           yhld_serv1.succeed(
-              "zpool create -o ashift=12 -O mountpoint=none -O compression=lz4 ssd /dev/vdb",
-              "zfs create -o mountpoint=none ssd/incus",
+              "zpool create -o ashift=12 -O mountpoint=none -O compression=lz4 yhlp-gues1 /dev/vdb",
+              "zfs create -o mountpoint=none yhlp-gues1/incus",
               "vgcreate pve /dev/vdc",
               f"lvcreate {LVM_RW} --type thin-pool -L 512M -n data pve",
               f"lvcreate {LVM_RW} --thin -V 64M -n vm-900-disk-0 pve/data",
@@ -206,7 +206,7 @@ in
           yhld_serv1.wait_for_unit("incus-preseed.service")
           yhld_serv1.succeed(
               "incus storage show default | grep -F 'driver: zfs'",
-              "incus storage show default | grep -F 'source: ssd/incus'",
+              "incus storage show default | grep -F 'source: yhlp-gues1/incus'",
               "incus profile show default | grep -F 'snapshots.expiry: 7d'",
               "incus profile show vm | grep -F 'security.secureboot'",
           )
@@ -224,7 +224,7 @@ in
           yhld_serv1.fail(DM)
 
       with subtest("Proxmox disk import into a stopped VM"):
-          zvol = "ssd/incus/virtual-machines/vm.block"
+          zvol = "yhlp-gues1/incus/virtual-machines/vm.block"
           yhld_serv1.succeed("yhld-serv1-instances apply vm", "yhld-serv1-instances diff vm", "yhld-serv1-import-disk pve/vm-900-disk-0 vm")
           # The tool left the volume inactive and the zvol hidden again.
           yhld_serv1.fail(DM)
