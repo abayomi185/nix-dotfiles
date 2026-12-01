@@ -21,6 +21,9 @@
 
     # Defaults - See ./system.nix
     ./system.nix
+
+    # Spotlight exclusions - See ../../modules/darwin/spotlight.nix
+    outputs.darwinModules.spotlight
   ];
 
   # Use a custom configuration.nix location.
