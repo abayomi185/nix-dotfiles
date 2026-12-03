@@ -32,6 +32,8 @@ Use the git-commit skill when committing changes in a git repo. Always use logic
 
 Remember to commit after you finish a piece of work or task to mark the end of it.
 
+Whenever you report commits, say whether they're pushed. After pushing, always include a link to the diff (PR, or GitHub compare URL `<old>...<new>` for direct pushes).
+
 Git worktrees: create them in a sibling `<repo>.wt/` dir next to the repo, e.g. `~/w-projek/test` → `~/w-projek/test.wt/<short-name>`. Remove the worktree once its branch is merged
 
 Gamebox (`gamebox.internal.yomitosh.media`) is my gaming PC and is not always online, so failed SonaMesh `gamebox` routes are expected: do not flag them.
