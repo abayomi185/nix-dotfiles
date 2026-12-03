@@ -14,6 +14,8 @@ Never touch a production environment unless explicitly told to. When a task is a
 
 Be extremely concise. Sacrifice grammar for the sake of concision.
 
+Docs describe the current state and tasks that recur. Never document one-off or migration steps once they're done; those go in the commit or PR description.
+
 For pull requests:
 
     Aim for simplicity with clear and succinct description
