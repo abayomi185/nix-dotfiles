@@ -44,4 +44,4 @@ Homelab SSH: you can SSH into `yom@pve.internal.yomitosh.media` (Proxmox host; u
 
 Homelab context: `~/nix-dotfiles` holds declarative Nix configs for these hosts; `~/h-projek/homelab` is the source of truth for physical inventory, topology, networking and ops notes. Read them when you need context.
 
-Secrets: `~/nix-secrets` holds SOPS/agenix secrets. The SOPS age key is not in a keys file; it's derived from my SSH key (see `~/nix-secrets/.envrc`): `SOPS_AGE_KEY=$(ssh-to-age -i ~/.ssh/id_ed25519 -private-key)`. Works for home-ops `*.sops.yaml` too. Prefer `sops set`/`sops unset` so values aren't printed.
+Secrets: `~/nix-secrets` holds SOPS secrets. My SOPS age key is a post-quantum key at `~/.config/sops/age/keys.txt` (generated on activation); sops finds it without env vars. home-ops `*.sops.yaml` still uses the SSH-derived key from its `.envrc`. Prefer `sops set`/`sops unset` so values aren't printed.
