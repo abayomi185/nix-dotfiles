@@ -46,6 +46,7 @@
   raycast = import ./raycast.nix;
   scroll-reverser = import ./scroll-reverser.nix;
   serif-apps = import ./serif-apps.nix;
+  solidcraft = import ./solidcraft.nix;
   spotify = import ./spotify.nix;
   steam = import ./steam.nix;
   sublime-text = import ./sublime-text.nix;

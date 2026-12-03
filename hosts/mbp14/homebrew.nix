@@ -48,6 +48,7 @@
     outputs.darwinModules.casks.raycast
     outputs.darwinModules.casks.scroll-reverser
     outputs.darwinModules.casks.serif-apps
+    outputs.darwinModules.casks.solidcraft
     outputs.darwinModules.casks.spotify
     outputs.darwinModules.casks.steam
     outputs.darwinModules.casks.sublime-text
