@@ -23,7 +23,7 @@
     diagnostics.log_output_to = "stderr";
   };
 in {
-  services.avahi.publish.userServices = true;
+  services.avahi.settings.publish.disable-user-service-publishing = false;
   networking.firewall = {
     allowedTCPPorts = [5000];
     allowedUDPPortRanges = [

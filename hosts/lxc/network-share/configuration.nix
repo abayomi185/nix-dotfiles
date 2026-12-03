@@ -42,7 +42,7 @@ in {
   ];
 
   nix.settings = {
-    experimental-features = "nix-command flakes";
+    experimental-features = ["nix-command" "flakes"];
     auto-optimise-store = true;
   };
 
@@ -140,9 +140,10 @@ in {
     openFirewall = true;
     nssmdns4 = true;
     nssmdns6 = true;
-    publish = {
-      enable = true;
-      userServices = true;
+    settings.publish = {
+      disable-publishing = false;
+      disable-user-service-publishing = false;
+      publish-addresses = true;
     };
     extraServiceFiles = {
       smb = ''

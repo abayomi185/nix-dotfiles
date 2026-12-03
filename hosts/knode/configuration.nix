@@ -23,7 +23,7 @@ in {
 
   nix.settings = {
     auto-optimise-store = true;
-    experimental-features = "nix-command flakes";
+    experimental-features = ["nix-command" "flakes"];
   };
 
   boot.loader.grub = {
@@ -47,10 +47,10 @@ in {
 
   # The root disk is small and shared with etcd and container images; a full disk
   # takes k3s down, so keep the journal bounded.
-  services.journald.extraConfig = ''
-    SystemMaxUse=500M
-    SystemKeepFree=2G
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "500M";
+    SystemKeepFree = "2G";
+  };
 
   services.openssh.enable = true;
   users.users.root.openssh.authorizedKeys.keys = import ../shared/authorized-keys.nix {inherit inputs;};

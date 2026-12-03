@@ -19,11 +19,10 @@
   # Avahi reflector mode achieves the same by reflecting mDNS across interfaces.
   services.avahi = {
     enable = true;
-    reflector = true;
-    allowInterfaces = ["br-main" "vlan-infra"];
-    # Don't publish the firewall's own services
-    publish = {
-      enable = false;
+    # Publishing is disabled by default, so the firewall's own services stay hidden.
+    settings = {
+      reflector.enable-reflector = true;
+      server.allow-interfaces = ["br-main" "vlan-infra"];
     };
   };
 
