@@ -21,6 +21,7 @@ inputs.nixos-raspberrypi.lib.nixosSystem {
     inputs.nixos-raspberrypi.nixosModules.sd-image
     # Encrypted secrets at activation time.
     inputs.sops-nix.nixosModules.sops
+    outputs.nixosModules.sops
     # Available for future nixos-anywhere reinstalls.
     inputs.disko.nixosModules.disko
     ./configuration.nix

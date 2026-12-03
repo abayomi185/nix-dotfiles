@@ -6,6 +6,7 @@
   # Uncategorized
   clipboard = import ./clipboard.nix;
   fonts = import ./fonts.nix;
+  sops = import ./sops.nix;
 
   # Apps
   apps = import ./apps;

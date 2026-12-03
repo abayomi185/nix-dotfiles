@@ -8,6 +8,7 @@ inputs.nixpkgs-stable.lib.nixosSystem {
   modules = [
     inputs.disko.nixosModules.disko
     inputs.sops-nix.nixosModules.sops
+    outputs.nixosModules.sops
     inputs.home-manager-stable.nixosModules.home-manager
     {
       home-manager.useUserPackages = true;
