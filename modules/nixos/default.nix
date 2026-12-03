@@ -24,4 +24,7 @@
 
   # Power
   power = import ./power;
+
+  # Security
+  security = import ./security;
 }
