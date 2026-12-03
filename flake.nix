@@ -240,6 +240,7 @@
           ./hosts/firewall/configuration.nix
           inputs.disko.nixosModules.disko
           sops-nix.nixosModules.sops
+          outputs.nixosModules.sops
         ];
       };
 
