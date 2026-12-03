@@ -105,7 +105,7 @@ nix flake check
 
 ## Secrets Management
 
-- **SOPS-nix** and **agenix** with **age** encryption
+- **SOPS-nix** with **age** encryption
 - Private secrets in separate repo: `git+ssh://git@github.com/abayomi185/nix-secrets.git`
 - NEVER commit unencrypted secrets, `.env` files, or private keys
 - Secret variables use `secret_` prefix in let bindings

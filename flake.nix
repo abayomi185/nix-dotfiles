@@ -59,12 +59,6 @@
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
-    # Agenix
-    agenix = {
-      url = "github:ryantm/agenix";
-      inputs.nixpkgs.follows = "nixpkgs-stable";
-    };
-
     # Nix Colors
     nix-colors.url = "github:misterio77/nix-colors";
 
@@ -135,7 +129,6 @@
 
   outputs = {
     self,
-    agenix,
     home-manager,
     nix-homebrew,
     rust-overlay,
@@ -247,7 +240,6 @@
           ./hosts/firewall/configuration.nix
           inputs.disko.nixosModules.disko
           sops-nix.nixosModules.sops
-          agenix.nixosModules.default
         ];
       };
 
@@ -258,7 +250,6 @@
           # > Our main nixos configuration file <
           ./hosts/game/configuration.nix
           sops-nix.nixosModules.sops
-          agenix.nixosModules.default
           home-manager.nixosModules.home-manager
           {
             home-manager.useUserPackages = true;
@@ -371,7 +362,6 @@
         modules = [
           # > Our main nixos configuration file <
           ./hosts/mstdo/configuration.nix
-          agenix.darwinModules.default
           home-manager.darwinModules.home-manager
           nix-homebrew.darwinModules.nix-homebrew
           {
@@ -396,7 +386,6 @@
         modules = [
           # > Our main nixos configuration file <
           ./hosts/mbp14/configuration.nix
-          agenix.darwinModules.default
           home-manager.darwinModules.home-manager
           nix-homebrew.darwinModules.nix-homebrew
           {
