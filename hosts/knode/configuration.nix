@@ -124,7 +124,7 @@ in {
     extraFlags =
       lib.optionals (pK3sRole == "server") [
         "--tls-san=knode${pNodeId}.internal.yomitosh.media"
-        # Encrypt Secrets at rest in etcd. Existing cluster: see README.
+        # Encrypt Secrets at rest in etcd
         "--secrets-encryption"
       ]
       ++ lib.optionals (pK3sRole == "server" && pClusterAddress != null) [

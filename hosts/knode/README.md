@@ -41,18 +41,6 @@ nix run nixpkgs#nixos-rebuild -- switch \
   --target-host root@knode${NODE_NUM}.internal.yomitosh.media
 ```
 
-Secrets are encrypted at rest (`--secrets-encryption`). Enabling it on the
-existing cluster was a one-off on knode1, in this order:
-
-```bash
-k3s secrets-encrypt enable   # before deploying the flag
-# deploy knode1 (restarts k3s), then:
-k3s secrets-encrypt status   # Disabled, stage: start
-k3s secrets-encrypt rotate-keys
-systemctl restart k3s
-k3s secrets-encrypt status   # Enabled, stage: reencrypt_finished
-```
-
 Back up `/var/lib/rancher/k3s/server/cred/encryption-config.json`: etcd
 snapshots are unreadable without it.
 
