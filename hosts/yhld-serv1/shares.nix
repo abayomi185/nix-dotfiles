@@ -105,7 +105,7 @@ in {
 
   # ── Users ───────────────────────────────────────────────────────────────
   # IDs match network-share so file ownership carries over.
-  # Passwords are set by hand (see README).
+  # Passwords: nas-credentials.nix.
   users.groups.users.gid = 100;
   users.users.sambayom = {
     uid = 1001;
