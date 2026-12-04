@@ -19,6 +19,7 @@ inputs.nixpkgs-stable.lib.nixosSystem {
     ./guest-pool.nix
     ./storage.nix
     ./shares.nix
+    ./nas-credentials.nix
 
     # Guests
     ./incus.nix

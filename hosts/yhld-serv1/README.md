@@ -22,6 +22,7 @@ Not deployed yet. Installing touches only the WD Blue SN5100; the Kingston
 | `guest-pool.nix` | imports `yhlp-gues1`, Incus pool on `yhlp-gues1/incus`, ZFS scrub |
 | `storage.nix` | data disks by UUID, btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202 |
+| `nas-credentials.nix` | share passwords (sambayom, ftpyom) from nix-secrets |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
 | `instance-tools.nix` | `yhld-serv1.instances` option, `yhld-serv1-instances`, `yhld-serv1-import-disk` |
 | `instances.nix` | the guests moved over from Proxmox |
@@ -144,6 +145,5 @@ instance.
 ## Set by hand after install
 
 - `passwd yom` for console and IPMI logins. SSH is key-only.
-- `smbpasswd -a sambayom` and `passwd ftpyom` for the shares.
 - Trust a browser or remote client for the web UI and API: open
   `https://10.1.5.12:8443` and follow its steps (`incus config trust add`).
