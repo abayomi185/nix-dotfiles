@@ -138,14 +138,19 @@ in {
   # ── SMB / Time Machine ──────────────────────────────────────────────────
   services.avahi = {
     enable = true;
-    # Time Machine clients look the server up by this name.
-    hostName = shareName;
     # 5353 is opened per interface above.
     openFirewall = false;
-    allowInterfaces = ["vmbr0"];
-    publish = {
-      enable = true;
-      userServices = true;
+    settings = {
+      server = {
+        # Time Machine clients look the server up by this name.
+        host-name = shareName;
+        allow-interfaces = ["vmbr0"];
+      };
+      publish = {
+        disable-publishing = false;
+        disable-user-service-publishing = false;
+        publish-addresses = true;
+      };
     };
     extraServiceFiles = {
       smb = ''
