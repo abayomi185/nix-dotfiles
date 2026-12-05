@@ -5,7 +5,11 @@
 # nvidia-container-runtime.cdi on its PATH and registers the `nvidia-cdi`
 # containerd runtime, which injects that spec. Pods opt in with the home-ops
 # `gpu` RuntimeClass; no device plugin, so any number of pods share the card.
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   nixpkgs.config.allowUnfree = true;
 
   # Selects the NVIDIA driver; no X server runs.
@@ -16,6 +20,20 @@
     nvidiaSettings = false;
     # Keeps the driver initialised without a client, as on a headless server.
     nvidiaPersistenced = true;
+  };
+
+  # 100 W cap, as on Proxmox (nvidia-power-limit.service). Reset at every
+  # driver load, so set on each boot.
+  systemd.services.nvidia-power-limit = {
+    description = "Cap the RTX 3090 at 100 W";
+    wantedBy = ["multi-user.target"];
+    requires = ["nvidia-persistenced.service"];
+    after = ["nvidia-persistenced.service"];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${config.hardware.nvidia.package.bin}/bin/nvidia-smi -i 0 -pl 100";
+    };
   };
 
   hardware.nvidia-container-toolkit.enable = true;
