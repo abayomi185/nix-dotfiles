@@ -46,9 +46,14 @@ VM disk, an NFS mount from a guest, `yhld-serv1-check`, reboots.
 
 ## Reinstall
 
-Boot `livecd.iso` (`hosts/livecd`, root SSH with the shared keys) from the
-IPMI console's virtual media, then install from the Mac with nixos-anywhere
-(`diskoScript` + `toplevel`, `--phases disko,install`). Before the first boot:
+Install from the Mac with nixos-anywhere (`diskoScript` + `toplevel`). On a
+running host it kexecs into its own RAM installer, so no ISO is needed; the
+BMC's HTML5 console has no virtual media. To run something offline by hand
+(e.g. a disk copy), kexec the same way: unpack nixos-images'
+`nixos-kexec-installer-x86_64-linux.tar.gz`, `incus stop --all`, then run
+`kexec/run` with its last line swapped for `systemctl kexec` (a clean
+shutdown). The installer takes a DHCP address and the host's SSH keys.
+Before the first boot:
 
 - Restore the old host SSH key (`--extra-files` with
   `etc/ssh/ssh_host_ed25519_key{,.pub}`), or add the new key's age recipient
