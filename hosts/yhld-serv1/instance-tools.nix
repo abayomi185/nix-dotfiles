@@ -104,7 +104,6 @@
       config.virtualisation.incus.package # fuidshift
       pkgs.diffutils
       pkgs.jq
-      pkgs.lvm2
       pkgs.rsync
       pkgs.systemd
       pkgs.util-linux
@@ -120,7 +119,7 @@
       usage: yhld-serv1-import-disk [--force] <source> <instance> [fuidshift range…]
 
       Copies a Proxmox guest disk into an existing, stopped Incus instance.
-        source    an LV as vg/lv (e.g. pve/vm-701-disk-1), or a raw image file
+        source    a raw image file or a block device
         instance  created beforehand with `yhld-serv1-instances apply`
         range     containers only: how the source's owners are shifted, e.g.
                   b:0:100000:65536 (the default when the rootfs is not owned
@@ -153,7 +152,6 @@
       [ "$(jq -r .driver <<<"$pool")" = zfs ] || die "only zfs storage pools are supported"
       dataset=$(jq -r '.config["zfs.pool_name"]' <<<"$pool")
 
-      lv=""
       zvol=""
       workdir=""
       cleanup() {
@@ -164,31 +162,12 @@
         if [ -n "$zvol" ]; then
           zfs set volmode=none "$zvol" || true
         fi
-        if [ -n "$lv" ]; then
-          lvchange -an "$lv" && log "deactivated $lv"
-        fi
       }
       trap cleanup EXIT
 
-      # Proxmox LVs stay inactive (storage-base.nix): activate only this one,
-      # and only if this run is what activated it, deactivate it afterwards.
-      # LVM cannot activate a thin volume read-only (its pool would have to
-      # be read-only too, which the kernel refuses), so the volume is locked
-      # at the block layer as soon as it exists.
-      if [[ $source == /* ]]; then
-        device=$source
-      else
-        device=/dev/$source
-        if [ ! -e "$device" ]; then
-          lvchange -ay -K --config 'activation/read_only_volume_list=[]' "$source" \
-            || die "cannot activate $source"
-          lv=$source
-          udevadm settle
-          log "activated $source"
-        fi
-      fi
+      device=$source
       [ -e "$device" ] || die "$device not found"
-      # Also when it was already active: the source is never written.
+      # The source is never written.
       if [ -b "$device" ]; then
         blockdev --setro "$device"
       fi

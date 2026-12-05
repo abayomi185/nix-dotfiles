@@ -16,8 +16,8 @@ Live since 2026-12-04, booting from the Kingston NVMe.
 | `networking.nix` | `vmbr0` (10.1.5.12, X520 by MAC), `vmbr2` (10.0.7.1), firewall backend |
 | `gpu.nix` | RTX 3090 bound to vfio-pci for a later GPU VM; no host GPU driver |
 | `check.nix` | `yhld-serv1-check`, a read-only hardware and state report |
-| `disko-config.nix` | SN5100: ESP, ext4 root, ZFS pool `yhlp-gues1`; 889G in all, so it fits the Kingston later |
-| `storage-base.nix` | Proxmox LVs never activate, ZFS imports only named pools |
+| `disko-config.nix` | Kingston: ESP, ext4 root, ZFS pool `yhlp-gues1` |
+| `storage-base.nix` | ZFS imports only named pools, ARC cap |
 | `guest-pool.nix` | imports `yhlp-gues1`, Incus pool on `yhlp-gues1/incus`, ZFS scrub |
 | `storage.nix` | data disks by UUID, btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202 |
@@ -72,10 +72,9 @@ yhld-serv1-import-disk <source> knode3   # copy a disk in
 incus start knode3
 ```
 
-`<source>` is a Proxmox LV (`pve/vm-703-disk-1`) or an absolute path to a raw
-image. `yhld-serv1-import-disk` copies with `dd`, checks with `cmp`, never
-writes to the source, and refuses an instance that has already run under Incus
-unless given `--force`.
+`<source>` is a raw image file or a block device. `yhld-serv1-import-disk`
+copies with `dd`, checks with `cmp`, never writes to the source, and refuses an
+instance that has already run under Incus unless given `--force`.
 
 `apply` replaces an instance's config and devices with what is declared and
 keeps the keys Incus manages (`volatile.*`, `image.*`). It never deletes an
