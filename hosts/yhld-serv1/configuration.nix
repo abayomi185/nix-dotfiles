@@ -34,8 +34,7 @@ in {
   time.timeZone = "Europe/London";
   i18n.defaultLocale = "en_GB.UTF-8";
 
-  # Replaces the root crontab @reboot line on Proxmox.
-  # TODO(D6): the homelab doc says EPP `power`; the live host runs `balance_power`.
+  # Replaces the root crontab @reboot line on Proxmox (same values).
   systemd.services.cpu-tuning = {
     description = "CPU governor and energy performance preference";
     wantedBy = ["multi-user.target"];
