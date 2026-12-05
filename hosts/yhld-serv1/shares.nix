@@ -1,7 +1,6 @@
-# NAS on the host: NFS, SMB/Time Machine and FTP, ported from
-# hosts/lxc/network-share (CT 202) with the same paths, exports and shares.
-# The host also takes over that container's addresses and name, so k8s PVs,
-# NFS mounts and Time Machine clients need no change.
+# NAS on the host: NFS, SMB/Time Machine and FTP. It answers as
+# `network-share` (10.1.5.124, 10.0.7.202), the name k8s PVs, NFS mounts and
+# Time Machine clients use.
 {lib, ...}: let
   externalSubnet = "10.1.5.0/24";
   clusterSubnet = "10.0.7.0/24";
@@ -47,35 +46,30 @@
   # Never serve the empty mountpoints on the boot disk if a data disk is missing.
   needsDataDisks.unitConfig.RequiresMountsFor = ["/mnt/mofp0" "/mnt/mospeed" "/mnt/mopower"];
 
+  # NFS: rpcbind, nfsd, statd, lockd, mountd. The cluster network (vmbr2)
+  # only needs these.
+  nfsPorts = [111 2049 4000 4001 4002];
   sharePorts = {
-    allowedTCPPorts = [
-      # NFS: rpcbind, nfsd, statd, lockd, mountd
-      111
-      2049
-      4000
-      4001
-      4002
-      # SMB, WSD
-      139
-      445
-      5357
-      # FTP: control, data
-      2020
-      2121
-    ];
-    allowedUDPPorts = [
-      # NFS
-      111
-      2049
-      4000
-      4001
-      4002
-      # NetBIOS, WSD, mDNS
-      137
-      138
-      3702
-      5353
-    ];
+    allowedTCPPorts =
+      nfsPorts
+      ++ [
+        # SMB, WSD
+        139
+        445
+        5357
+        # FTP: control, data
+        2020
+        2121
+      ];
+    allowedUDPPorts =
+      nfsPorts
+      ++ [
+        # NetBIOS, WSD, mDNS
+        137
+        138
+        3702
+        5353
+      ];
     # FTP passive
     allowedTCPPortRanges = [
       {
@@ -86,7 +80,7 @@
   };
 in {
   # ── Addresses ───────────────────────────────────────────────────────────
-  # CT 202's addresses, as secondaries after the host's own.
+  # The NAS addresses, as secondaries after the host's own.
   systemd.network.networks = {
     "20-vmbr0".address = lib.mkAfter ["10.1.5.124/24"];
     "20-vmbr2".address = lib.mkAfter ["10.0.7.202/24"];
@@ -94,7 +88,10 @@ in {
 
   networking.firewall.interfaces = {
     vmbr0 = sharePorts;
-    vmbr2 = sharePorts;
+    vmbr2 = {
+      allowedTCPPorts = nfsPorts;
+      allowedUDPPorts = nfsPorts;
+    };
   };
 
   systemd.services = {
@@ -104,7 +101,7 @@ in {
   };
 
   # ── Users ───────────────────────────────────────────────────────────────
-  # IDs match network-share so file ownership carries over.
+  # IDs match the files already on the data disks.
   # Passwords: nas-credentials.nix.
   users.groups.users.gid = 100;
   users.users.sambayom = {
@@ -197,8 +194,6 @@ in {
         "dns proxy" = "no";
         "security" = "user";
         "logging" = "syslog";
-        "unix password sync" = "yes";
-        "pam password change" = "yes";
         "socket options" = "TCP_NODELAY IPTOS_LOWDELAY";
         "load printers" = "no";
         "disable spoolss" = "yes";
