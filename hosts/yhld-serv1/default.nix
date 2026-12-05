@@ -13,7 +13,7 @@ inputs.nixpkgs-stable.lib.nixosSystem {
     ./gpu.nix
     ./check.nix
 
-    # Storage: the SN5100 (boot + guest pool), the data disks, the shares
+    # Storage: the Kingston (boot + guest pool), the data disks, the shares
     ./disko-config.nix
     ./storage-base.nix
     ./guest-pool.nix

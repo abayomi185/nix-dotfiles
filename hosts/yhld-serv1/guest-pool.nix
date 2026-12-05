@@ -1,4 +1,4 @@
-# Guest storage: ZFS pool `yhlp-gues1` on the SN5100, made by disko
+# Guest storage: ZFS pool `yhlp-gues1` on the Kingston, made by disko
 # (disko-config.nix).
 {
   boot.zfs.extraPools = ["yhlp-gues1"];

@@ -5,9 +5,7 @@ under Incus and serves the NAS shares itself (the `network-share` container is
 retired). Hardware, topology and the migration runbook live in
 [`homelab`](https://github.com/abayomi185/homelab) under `devices/YHLD-SERV1/`.
 
-Live since 2026-12-04, booting from the WD Blue SN5100. The Kingston still
-holds the old Proxmox install, untouched, until it is cloned over (homelab
-runbook, phase 6).
+Live since 2026-12-04, booting from the Kingston NVMe.
 
 ## Modules
 
@@ -18,8 +16,8 @@ runbook, phase 6).
 | `networking.nix` | `vmbr0` (10.1.5.12, X520 by MAC), `vmbr2` (10.0.7.1), firewall backend |
 | `gpu.nix` | RTX 3090 bound to vfio-pci for a later GPU VM; no host GPU driver |
 | `check.nix` | `yhld-serv1-check`, a read-only hardware and state report |
-| `disko-config.nix` | SN5100: ESP, ext4 root, ZFS pool `yhlp-gues1`; 889G in all, so it fits the Kingston later |
-| `storage-base.nix` | Proxmox LVs never activate, ZFS imports only named pools |
+| `disko-config.nix` | Kingston: ESP, ext4 root, ZFS pool `yhlp-gues1` |
+| `storage-base.nix` | ZFS imports only named pools, ARC cap |
 | `guest-pool.nix` | imports `yhlp-gues1`, Incus pool on `yhlp-gues1/incus`, ZFS scrub |
 | `storage.nix` | data disks by UUID, btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202 |
@@ -48,9 +46,14 @@ VM disk, an NFS mount from a guest, `yhld-serv1-check`, reboots.
 
 ## Reinstall
 
-Boot `livecd.iso` (`hosts/livecd`, root SSH with the shared keys) from the
-IPMI console's virtual media, then install from the Mac with nixos-anywhere
-(`diskoScript` + `toplevel`, `--phases disko,install`). Before the first boot:
+Install from the Mac with nixos-anywhere (`diskoScript` + `toplevel`). On a
+running host it kexecs into its own RAM installer, so no ISO is needed; the
+BMC's HTML5 console has no virtual media. To run something offline by hand
+(e.g. a disk copy), kexec the same way: unpack nixos-images'
+`nixos-kexec-installer-x86_64-linux.tar.gz`, `incus stop --all`, then run
+`kexec/run` with its last line swapped for `systemctl kexec` (a clean
+shutdown). The installer takes a DHCP address and the host's SSH keys.
+Before the first boot:
 
 - Restore the old host SSH key (`--extra-files` with
   `etc/ssh/ssh_host_ed25519_key{,.pub}`), or add the new key's age recipient
@@ -74,10 +77,9 @@ yhld-serv1-import-disk <source> knode3   # copy a disk in
 incus start knode3
 ```
 
-`<source>` is a Proxmox LV (`pve/vm-703-disk-1`) or an absolute path to a raw
-image. `yhld-serv1-import-disk` copies with `dd`, checks with `cmp`, never
-writes to the source, and refuses an instance that has already run under Incus
-unless given `--force`.
+`<source>` is a raw image file or a block device. `yhld-serv1-import-disk`
+copies with `dd`, checks with `cmp`, never writes to the source, and refuses an
+instance that has already run under Incus unless given `--force`.
 
 `apply` replaces an instance's config and devices with what is declared and
 keeps the keys Incus manages (`volatile.*`, `image.*`). It never deletes an
