@@ -1,11 +1,10 @@
-# Disk layout (disko). Only the WD Blue SN5100 is ever partitioned: the
-# Kingston (Proxmox + guest disks) and the data disks are not listed here, so
-# disko cannot touch them.
+# Disk layout (disko). Only the Kingston is ever partitioned: the data disks
+# and the other NVMe drives are not listed here, so disko cannot touch them.
 {
   disko.devices = {
     disk.main = {
       type = "disk";
-      device = "/dev/disk/by-id/nvme-WD_Blue_SN5100_2TB_254578801216";
+      device = "/dev/disk/by-id/nvme-KINGSTON_SA2000M81000G_50026B7685016BB8";
       content = {
         type = "gpt";
         partitions = {
@@ -27,9 +26,8 @@
               mountpoint = "/";
             };
           };
-          # Not 100%: the whole layout (889G) fits the 931G Kingston, so the
-          # host can move there once Proxmox is gone and free the SN5100
-          # (homelab runbook, "Moving to the Kingston").
+          # Not 100%: sized on the 2 TB SN5100 the host was installed on and
+          # cloned from.
           zfs = {
             size = "760G";
             content = {

@@ -5,9 +5,7 @@ under Incus and serves the NAS shares itself (the `network-share` container is
 retired). Hardware, topology and the migration runbook live in
 [`homelab`](https://github.com/abayomi185/homelab) under `devices/YHLD-SERV1/`.
 
-Live since 2026-12-04, booting from the WD Blue SN5100. The Kingston still
-holds the old Proxmox install, untouched, until it is cloned over (homelab
-runbook, phase 6).
+Live since 2026-12-04, booting from the Kingston NVMe.
 
 ## Modules
 
