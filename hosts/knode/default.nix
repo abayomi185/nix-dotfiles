@@ -6,6 +6,7 @@
   pDiskDevice ? "/dev/sda",
   pNodeId,
   pNodeLabels ? [],
+  pNodeTaints ? [],
   pK3sRole ? "agent",
   pK3sClusterInit ? false,
   pK3sServerId ? "1",
@@ -21,6 +22,7 @@ inputs.nixpkgs-stable.lib.nixosSystem {
       pDiskDevice
       pNodeId
       pNodeLabels
+      pNodeTaints
       pK3sRole
       pK3sServerId
       pK3sClusterInit
