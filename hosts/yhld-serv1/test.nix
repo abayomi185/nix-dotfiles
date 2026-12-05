@@ -11,7 +11,7 @@
 
   guestMac = "02:00:00:00:05:32";
 
-  # NixOS container whose image stands in for a Proxmox container rootfs.
+  # NixOS container image to import as a guest's rootfs.
   guestImage =
     (inputs.nixpkgs-stable.lib.nixosSystem {
       system = "x86_64-linux";
@@ -69,34 +69,33 @@ in
         memorySize = 4096;
         emptyDiskImages = [
           8192 # vdb: pool `yhlp-gues1`
-          1024 # vdc: VG `pve`
-          512 # vdd: mofp0
-          512 # vde: mospeed
-          512 # vdf: mopower
-          512 # vdg: mocrucial
+          512 # vdc: mofp0
+          512 # vdd: mospeed
+          512 # vde: mopower
+          512 # vdf: mocrucial
         ];
         # Replaces the mounts by UUID of storage.nix.
         fileSystems = {
           "/mnt/mofp0" = {
-            device = "/dev/vdd";
+            device = "/dev/vdc";
             fsType = "btrfs";
             autoFormat = true;
             options = ["nofail"];
           };
           "/mnt/mospeed" = {
-            device = "/dev/vde";
+            device = "/dev/vdd";
             fsType = "ext4";
             autoFormat = true;
             options = ["nofail"];
           };
           "/mnt/mopower" = {
-            device = "/dev/vdf";
+            device = "/dev/vde";
             fsType = "ext4";
             autoFormat = true;
             options = ["nofail"];
           };
           "/mnt/mocrucial" = {
-            device = "/dev/vdg";
+            device = "/dev/vdf";
             fsType = "ext4";
             autoFormat = true;
             options = ["nofail"];
@@ -147,9 +146,6 @@ in
     };
 
     testScript = ''
-      DM = "ls /sys/class/block | grep '^dm-'"
-      LVM_RW = "--config 'activation/read_only_volume_list=[]'"
-
       # ── yhld-serv1 ─────────────────────────────────────────────────────────────
       def check_host_network() -> None:
           for dev, addresses in {"vmbr0": ["10.1.5.12/24", "10.1.5.124/24"], "vmbr2": ["10.0.7.1/24", "10.0.7.202/24"]}.items():
@@ -173,18 +169,13 @@ in
 
       yhld_serv1.wait_for_unit("multi-user.target")
 
-      with subtest("first boot: lay out what disko and Proxmox leave behind"):
+      with subtest("first boot: lay out what disko leaves behind"):
           # Without pool `yhlp-gues1` Incus must not start on some other storage.
           yhld_serv1.fail("systemctl is-active incus.service")
           yhld_serv1.succeed(
               "zpool create -o ashift=12 -O mountpoint=none -O compression=lz4 yhlp-gues1 /dev/vdb",
               "zfs create -o mountpoint=none yhlp-gues1/incus",
-              "vgcreate pve /dev/vdc",
-              f"lvcreate {LVM_RW} --type thin-pool -L 512M -n data pve",
-              f"lvcreate {LVM_RW} --thin -V 64M -n vm-900-disk-0 pve/data",
-              "dd if=/dev/urandom of=/dev/pve/vm-900-disk-0 bs=1M count=48 conv=fsync",
           )
-          checksum = yhld_serv1.succeed("sha256sum < /dev/pve/vm-900-disk-0").split()[0]
           for mount in ["mofp0", "mospeed", "mopower", "mocrucial"]:
               yhld_serv1.wait_for_unit(f"mnt-{mount}.mount")
           yhld_serv1.succeed(
@@ -198,9 +189,6 @@ in
 
       with subtest("bridges hold every address before any guest exists"):
           check_host_network()
-
-      with subtest("no LVM volume is active after boot"):
-          yhld_serv1.fail(DM)
 
       with subtest("preseed applies on the zfs pool, and again after a daemon restart"):
           yhld_serv1.wait_for_unit("incus-preseed.service")
@@ -219,25 +207,19 @@ in
           for unit in ["nfs-server", "samba-smbd", "vsftpd", "avahi-daemon"]:
               yhld_serv1.wait_for_unit(f"{unit}.service")
 
-      with subtest("a Proxmox guest disk does not activate by accident"):
-          yhld_serv1.fail("lvchange -ay -K pve/vm-900-disk-0")
-          yhld_serv1.fail(DM)
-
-      with subtest("Proxmox disk import into a stopped VM"):
+      with subtest("disk image import into a stopped VM"):
           zvol = "yhlp-gues1/incus/virtual-machines/vm.block"
-          yhld_serv1.succeed("yhld-serv1-instances apply vm", "yhld-serv1-instances diff vm", "yhld-serv1-import-disk pve/vm-900-disk-0 vm")
-          # The tool left the volume inactive and the zvol hidden again.
-          yhld_serv1.fail(DM)
+          yhld_serv1.succeed("dd if=/dev/urandom of=/root/vm.raw bs=1M count=48")
+          checksum = yhld_serv1.succeed("sha256sum < /root/vm.raw").split()[0]
+          yhld_serv1.succeed("yhld-serv1-instances apply vm", "yhld-serv1-instances diff vm", "yhld-serv1-import-disk /root/vm.raw vm")
+          # The tool left the zvol hidden again.
           assert yhld_serv1.succeed(f"zfs get -H -o value volmode {zvol}").strip() == "none"
           yhld_serv1.succeed(f"zfs set volmode=dev {zvol}", "udevadm settle")
-          copied = yhld_serv1.succeed(f"head -c {64 * 1024 * 1024} /dev/zvol/{zvol} | sha256sum").split()[0]
+          copied = yhld_serv1.succeed(f"head -c {48 * 1024 * 1024} /dev/zvol/{zvol} | sha256sum").split()[0]
           yhld_serv1.succeed(f"zfs set volmode=none {zvol}")
-          assert copied == checksum, f"zvol {copied} != volume {checksum}"
+          assert copied == checksum, f"zvol {copied} != image {checksum}"
           # The source is what it was.
-          yhld_serv1.succeed(f"lvchange -ay -K {LVM_RW} pve/vm-900-disk-0", "udevadm settle")
-          assert yhld_serv1.succeed("sha256sum < /dev/pve/vm-900-disk-0").split()[0] == checksum
-          yhld_serv1.succeed("lvchange -an pve/vm-900-disk-0")
-          yhld_serv1.fail(DM)
+          assert yhld_serv1.succeed("sha256sum < /root/vm.raw").split()[0] == checksum
 
       with subtest("declared container: created, rootfs imported, started"):
           yhld_serv1.fail("yhld-serv1-instances diff guest")
@@ -277,12 +259,11 @@ in
       yhld_serv1.start()
       yhld_serv1.wait_for_unit("multi-user.target")
 
-      with subtest("after a reboot: preseed, addresses, guest autostart, nothing of Proxmox active"):
+      with subtest("after a reboot: preseed, addresses, guest autostart"):
           yhld_serv1.wait_for_unit("incus-preseed.service")
           check_host_network()
           yhld_serv1.succeed("systemctl show -P After incus.service | grep -F mnt-mofp0.mount | grep -F nfs-server.service")
           wait_for_guest()
-          yhld_serv1.fail(DM)
 
       with subtest("the hardware report runs and finds nothing unsafe"):
           print(yhld_serv1.succeed("yhld-serv1-check"))

@@ -1,6 +1,6 @@
 # `yhld-serv1-check`: read-only report on the hardware and on what the host
-# holds. Exits 1 if a guest disk on the Kingston is active or a pool other
-# than `yhlp-gues1` is imported; every WARN is a finding to look at.
+# holds. Exits 1 if a pool other than `yhlp-gues1` is imported; every WARN is
+# a finding to look at.
 {
   config,
   pkgs,
@@ -129,19 +129,9 @@
         fi
       done
 
-      section "Kingston (Proxmox)"
-      # No LV in VG pve may be active (storage-base.nix); yhld-serv1-import-disk
-      # activates one at a time and deactivates it again.
-      active=$(find /sys/class/block -maxdepth 1 -name 'dm-*' -printf '%f\n')
-      if [ -n "$active" ]; then
-        fail "active device-mapper devices (Proxmox LVs?): $(echo "$active" | tr '\n' ' ')"
-      else
-        ok "no device-mapper devices: no Proxmox LV is active"
-      fi
-
       section "Firmware boot entries"
-      # Disk entries only, cut to the ESP's partition GUID: the SN5100's and
-      # the Kingston's both read `UEFI OS`.
+      # Disk entries only, cut to the ESP's partition GUID: several entries
+      # read `UEFI OS`.
       if [ -d /sys/firmware/efi/efivars ]; then
         entries=$(efibootmgr) || warn "efibootmgr failed"
         grep -E '^Boot(Current|Order)|HD\(' <<<"$entries" \
