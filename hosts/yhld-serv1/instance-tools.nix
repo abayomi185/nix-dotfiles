@@ -133,7 +133,7 @@
       shift 2
       [ "$(id -u)" = 0 ] || { echo "yhld-serv1-import-disk: must run as root" >&2; exit 1; }
 
-      exec > >(tee -a /var/log/yhld-serv1-import-disk.log) 2>&1
+      exec > >(tee -ia /var/log/yhld-serv1-import-disk.log) 2>&1
       log() {
         echo "$(date --iso-8601=seconds) $name: $*"
       }
@@ -175,7 +175,7 @@
       # LVM cannot activate a thin volume read-only (its pool would have to
       # be read-only too, which the kernel refuses), so the volume is locked
       # at the block layer as soon as it exists.
-      if [ -e "$source" ]; then
+      if [[ $source == /* ]]; then
         device=$source
       else
         device=/dev/$source
@@ -184,9 +184,13 @@
             || die "cannot activate $source"
           lv=$source
           udevadm settle
-          blockdev --setro "$device"
-          log "activated $source read-only"
+          log "activated $source"
         fi
+      fi
+      [ -e "$device" ] || die "$device not found"
+      # Also when it was already active: the source is never written.
+      if [ -b "$device" ]; then
+        blockdev --setro "$device"
       fi
 
       case $type in
