@@ -1,6 +1,6 @@
 # Incus daemon, UI and profiles. Preseed is re-applied on every boot; it
 # creates and updates but never deletes, and it cannot declare instances
-# (see instance-tools.nix). The storage pool `default` comes from storage.nix.
+# (see instance-tools.nix). The storage pool `default` comes from guest-pool.nix.
 {
   virtualisation.incus = {
     enable = true;

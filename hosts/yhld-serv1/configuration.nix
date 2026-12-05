@@ -6,9 +6,8 @@
   authorizedKeys = import ../shared/authorized-keys.nix {inherit inputs;};
 in {
   # ── Boot ────────────────────────────────────────────────────────────────
-  # Firmware NVRAM is never written, so installs and rebuilds leave the boot
-  # order alone: Proxmox stays first until the boot entry is created by hand
-  # at cutover (README). The firmware can boot the SN5100 through the
+  # Firmware NVRAM is never written, so rebuilds and installs leave the boot
+  # order alone (set it with efibootmgr). The firmware also finds the
   # EFI/BOOT/BOOTX64.EFI fallback loader systemd-boot installs.
   boot.loader = {
     systemd-boot.enable = true;
@@ -34,7 +33,6 @@ in {
   time.timeZone = "Europe/London";
   i18n.defaultLocale = "en_GB.UTF-8";
 
-  # Replaces the root crontab @reboot line on Proxmox (same values).
   systemd.services.cpu-tuning = {
     description = "CPU governor and energy performance preference";
     wantedBy = ["multi-user.target"];

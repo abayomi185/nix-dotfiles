@@ -84,7 +84,6 @@ in {
 
   yhld-serv1.instances = {
     # ── NixOS VMs ─────────────────────────────────────────────────────────
-    # Disks: yhld-serv1-import-disk pve/vm-<vmid>-disk-1 <name>
     # The k3s server starts before its agents.
     knode1 = knode 701 30 "BC:24:11:24:10:3B" "BC:24:11:09:AB:21";
     knode2 = knode 702 20 "BC:24:11:34:E2:12" "BC:24:11:0A:46:A0";
@@ -114,7 +113,8 @@ in {
     };
 
     # ── Containers ────────────────────────────────────────────────────────
-    # Ubuntu 20.04. Rootfs: yhld-serv1-import-disk pve/vm-602-disk-0 mysterium-node
+    # Ubuntu 20.04. Not imported yet; its rootfs is vm-602-disk-0 in the
+    # Kingston copy (homelab MIGRATION-INCUS.md).
     mysterium-node = {
       type = "container";
       description = "Proxmox CT 602";
@@ -129,9 +129,6 @@ in {
       devices = nic "eth0" "vmbr0" "82:FB:1D:97:39:C5";
     };
 
-    # Not migrated: 202 network-share (now shares.nix), 150 PBS and
-    # 191 gpu-powersave (retired). 250 machine-learning: replaced later by a
-    # GPU k8s node (knode6, nix-dotfiles #37); its rootfs stays on mospeed.
-    # TODO(D9): 290 testbench. TODO(D10): stopped legacy guests.
+    # TODO: knode6, the GPU k8s node (nix-dotfiles #37).
   };
 }
