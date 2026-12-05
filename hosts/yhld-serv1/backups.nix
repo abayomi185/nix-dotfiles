@@ -17,7 +17,9 @@ in {
     script = ''
       mkdir -p ${backupDir}
       status=0
-      for name in $(incus list --format csv --columns n user.backup=true); do
+      # On its own line so a failing `incus list` fails the unit.
+      names=$(incus list --format csv --columns n user.backup=true)
+      for name in $names; do
         target=${backupDir}/$name-$(date +%F).tar.zst
         if incus export "$name" "$target.partial" --instance-only --compression zstd; then
           mv "$target.partial" "$target"

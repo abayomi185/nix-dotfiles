@@ -143,8 +143,9 @@
       # Disk entries only, cut to the ESP's partition GUID: the SN5100's and
       # the Kingston's both read `UEFI OS`.
       if [ -d /sys/firmware/efi/efivars ]; then
-        efibootmgr | grep -E '^Boot(Current|Order)|HD\(' \
-          | sed -E 's/(HD\([0-9]+,GPT,[0-9a-f-]+).*/\1)/' | indent || warn "efibootmgr failed"
+        entries=$(efibootmgr) || warn "efibootmgr failed"
+        grep -E '^Boot(Current|Order)|HD\(' <<<"$entries" \
+          | sed -E 's/(HD\([0-9]+,GPT,[0-9a-f-]+).*/\1)/' | indent || true
         lsblk -no PARTUUID,PATH /dev/disk/by-partlabel/disk-main-esp 2>/dev/null \
           | sed 's/^/    this ESP: /' || true
       else
