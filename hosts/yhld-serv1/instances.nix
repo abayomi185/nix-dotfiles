@@ -88,6 +88,20 @@ in {
     knode1 = knode 701 30 "BC:24:11:24:10:3B" "BC:24:11:09:AB:21";
     knode2 = knode 702 20 "BC:24:11:34:E2:12" "BC:24:11:0A:46:A0";
     knode3 = knode 703 20 "BC:24:11:3B:26:F1" "BC:24:11:2B:93:43";
+    # GPU agent (hosts/knode/nvidia.nix); never on Proxmox. The NVIDIA driver
+    # in the guest idles the card; unclaimed on vfio-pci its fans run.
+    knode6 = lib.recursiveUpdate (knode null 10 "BC:24:11:76:BA:30" "BC:24:11:76:BA:31") {
+      description = "k3s GPU agent";
+      config."limits.memory" = "32GiB";
+      devices = {
+        root.size = "128GiB";
+        gpu = {
+          type = "gpu";
+          gputype = "physical";
+          pci = "0000:81:00.0";
+        };
+      };
+    };
 
     sonamesh = vm {
       vmid = 301;
@@ -128,7 +142,5 @@ in {
         // exported;
       devices = nic "eth0" "vmbr0" "82:FB:1D:97:39:C5";
     };
-
-    # TODO: knode6, the GPU k8s node (nix-dotfiles #37).
   };
 }
