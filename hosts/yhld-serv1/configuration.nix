@@ -28,6 +28,11 @@ in {
     dates = "weekly";
     options = "--delete-older-than 30d";
   };
+  # The only Linux builder: also emulated aarch64 (Raspberry Pi images).
+  boot.binfmt.emulatedSystems = ["aarch64-linux"];
+  # Builds only take what the guests leave.
+  nix.daemonCPUSchedPolicy = "idle";
+  nix.daemonIOSchedClass = "idle";
 
   # ── Host ────────────────────────────────────────────────────────────────
   time.timeZone = "Europe/London";
