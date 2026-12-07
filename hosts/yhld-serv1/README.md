@@ -38,6 +38,14 @@ nix shell nixpkgs#nixos-rebuild -c nixos-rebuild switch --flake .#yhld-serv1 \
   --build-host root@yhld-serv1.internal.yomitosh.media
 ```
 
+It is also the Mac's remote builder, aarch64-linux emulated (at idle
+priority, behind the guests):
+
+```sh
+nix build .#nixosConfigurations.wifi-repeater.config.system.build.sdImage \
+  --builders 'ssh-ng://root@yhld-serv1.internal.yomitosh.media x86_64-linux,aarch64-linux'
+```
+
 The VM test (`test.nix`, `.#checks.x86_64-linux.yhld-serv1`) runs the host
 modules with a test set of guests: bridge addresses, preseed on a ZFS pool,
 shares, `yhld-serv1-instances`, `yhld-serv1-import-disk` for a container and a
