@@ -33,19 +33,14 @@ firewall does not route; only static DNS records point at it.
 
 ## Deploy
 
-From the admin Mac (builds Linux derivations on the router):
+From the admin Mac. Build on yhld-serv1, never on the router: the VM has 2
+cores and 2 GB, and a build there takes the network down.
 
 ```bash
 nix shell nixpkgs#nixos-rebuild -c nixos-rebuild switch \
   --flake .#firewall \
   --target-host root@10.1.10.1 \
-  --build-host root@10.1.10.1
-```
-
-When running directly on the router:
-
-```bash
-nixos-rebuild switch --flake .#firewall
+  --build-host root@yhld-serv1.internal.yomitosh.media
 ```
 
 ## Rebuilding from scratch (disaster recovery)
