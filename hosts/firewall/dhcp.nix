@@ -59,6 +59,7 @@
         "bc:24:11:34:e2:12,knode2,10.1.5.72"
         "bc:24:11:3b:26:f1,knode3,10.1.5.73"
         "bc:24:11:8b:0c:40,knode4,10.1.5.74"
+        "bc:24:11:76:ba:30,knode6,10.1.5.76"
         "bc:24:11:49:c2:ee,video-recorder,10.1.5.105"
         "ba:63:03:3d:db:ed,network-share,10.1.5.124" # Keeps .124 out of the pool; yhld-serv1 holds it statically
         # IoT / VLAN 50 (10.1.50.0/24)
