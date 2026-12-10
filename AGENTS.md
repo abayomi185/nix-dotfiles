@@ -40,6 +40,8 @@ update --flake .#MacBook-Pro-14 # Alias for darwin-rebuild switch --flake .#MacB
 # Always build on yhld-serv1 (--build-host), never on the target: most guests
 # are small VMs (the firewall and home-assistant have 2 GB), and a build there
 # can take them, or the network, down.
+# Off-site targets (e.g. vps-arm64): add --use-substitutes so the target pulls
+# from cache.nixos.org instead of yhld-serv1 uploading over the home uplink.
 # Use root@ if the host has it; otherwise any user with passwordless sudo
 # and add --use-remote-sudo.
 # SOPS note: encrypted nix-secrets sources are copied as flake inputs; plaintext
