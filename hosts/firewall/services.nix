@@ -22,7 +22,7 @@
     # Publishing is disabled by default, so the firewall's own services stay hidden.
     settings = {
       reflector.enable-reflector = true;
-      server.allow-interfaces = ["br-main" "vlan-infra"];
+      server.allow-interfaces = ["br-main" "vlan-infra" "br-iot"];
     };
   };
 
