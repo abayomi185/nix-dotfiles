@@ -4,6 +4,7 @@
   "0x00124b0029278716".friendly_name = "Room Door Sensor";
   "0xa4c138f81b40f98d".friendly_name = "Desk Light";
   "0xe0798dfffecf8485".friendly_name = "Presence Sensor";
+  "0xa4c138acbf78c74d".friendly_name = "Air Quality Sensor";
   "0x70b3d52b600492d6" = {
     friendly_name = "Extension Socket";
     homeassistant.name = "Extension Socket";

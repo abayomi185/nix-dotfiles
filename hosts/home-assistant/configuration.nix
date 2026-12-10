@@ -127,6 +127,18 @@ in {
     ];
     customComponents = with pkgs.home-assistant-custom-components; [
       octopus_energy
+      # Godox Bluetooth Mesh lights (studio LE300Bi) via ESPHome BLE proxy.
+      (pkgs.buildHomeAssistantComponent rec {
+        owner = "binary-person";
+        domain = "godox_mesh";
+        version = "0.3.3";
+        src = pkgs.fetchFromGitHub {
+          inherit owner;
+          repo = "ha-godox-mesh";
+          rev = "v${version}";
+          hash = "sha256-BKZaBBE7RWviXTZlmU3GGhzMao+n2TdOjSHztQb1AKc=";
+        };
+      })
     ];
     config = {
       default_config = {};

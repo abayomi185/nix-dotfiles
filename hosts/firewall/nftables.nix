@@ -50,8 +50,8 @@
           # NTP for IoT (OPNsense allowed UDP 123 from VLAN_IOT to self).
           iifname "br-iot" udp dport 123 accept
 
-          # mDNS reflector ingress (VLAN_MAIN + infra VLAN).
-          iifname { "br-main", "vlan-infra" } udp dport 5353 accept
+          # mDNS reflector ingress (main, infra and IoT).
+          iifname { "br-main", "vlan-infra", "br-iot" } udp dport 5353 accept
 
           # SSH management from the main LAN and the infra VLAN only.
           iifname { "br-main", "vlan-infra" } tcp dport 22 accept

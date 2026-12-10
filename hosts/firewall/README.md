@@ -25,7 +25,7 @@ configure the access point uplink to tag guest traffic with VLAN ID 20.
 
 Services: nftables (router firewall + WAN masquerade), Unbound (`:53`
 recursive) + Dnsmasq (`:53053` local zone + DHCP), avahi mDNS reflector
-(main↔infra), chrony NTP, qemu-guest-agent, SSH (key-only, from
+(main↔infra↔IoT), chrony NTP, qemu-guest-agent, SSH (key-only, from
 `br-main` + `vlan-infra`).
 
 The k3s cluster network (10.0.7.0/24) is a Proxmox-internal bridge the
