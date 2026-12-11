@@ -17,6 +17,7 @@
   defaultLocale = "en_GB.UTF-8";
   isIntelGpuNode = pNodeId == "4";
   isNvidiaGpuNode = pNodeId == "6";
+  isServer = pK3sRole == "server";
 in {
   imports =
     [
@@ -45,9 +46,31 @@ in {
   sops = {
     age.sshKeyPaths = ["/root/.ssh/id_ed25519"];
     defaultSopsFile = "${inputs.nix-secrets}/hosts/knode/default.enc.yaml";
-    secrets = {
-      k3s_token = {};
-    };
+    secrets =
+      {
+        k3s_token = {};
+      }
+      // lib.optionalAttrs isServer {
+        etcd_s3_endpoint = {};
+        etcd_s3_access_key = {};
+        etcd_s3_secret_key = {};
+      };
+  };
+
+  # etcd snapshots to R2 (home account, bucket home-lab-etcd-snapshots).
+  # k3s prunes local and S3 copies beyond the retention count.
+  sops.templates."k3s-config.yaml" = lib.mkIf isServer {
+    restartUnits = ["k3s.service"];
+    content = ''
+      etcd-snapshot-schedule-cron: "0 */6 * * *"
+      etcd-snapshot-retention: 28
+      etcd-s3: true
+      etcd-s3-endpoint: ${config.sops.placeholder.etcd_s3_endpoint}
+      etcd-s3-region: auto
+      etcd-s3-bucket: home-lab-etcd-snapshots
+      etcd-s3-access-key: ${config.sops.placeholder.etcd_s3_access_key}
+      etcd-s3-secret-key: ${config.sops.placeholder.etcd_s3_secret_key}
+    '';
   };
 
   # The root disk is small and shared with etcd and container images; a full disk
@@ -122,6 +145,7 @@ in {
     role = pK3sRole; # "server" or "agent"
     tokenFile = config.sops.secrets.k3s_token.path;
     clusterInit = pK3sClusterInit;
+    configPath = lib.mkIf isServer config.sops.templates."k3s-config.yaml".path;
     disable = lib.optionals (pK3sRole == "server") [
       "traefik"
       "servicelb"
