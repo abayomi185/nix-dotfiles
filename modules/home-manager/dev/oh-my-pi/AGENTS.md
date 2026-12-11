@@ -42,6 +42,8 @@ Gamebox (`gamebox.internal.yomitosh.media`) is my gaming PC and is not always on
 
 Homelab SSH: you can SSH into `yom@pve.internal.yomitosh.media` (Proxmox host; use root/sudo only when required), `root@pve-firewall.internal.yomitosh.media` (Proxmox firewall host) and `ml@machine-learning.internal.yomitosh.media`. Read-only by default: inspect freely, but make no changes unless I explicitly ask.
 
-Homelab context: `~/nix-dotfiles` holds declarative Nix configs for these hosts; `~/h-projek/homelab` is the source of truth for physical inventory, topology, networking and ops notes. Read them when you need context.
+Homelab context: `~/nix-dotfiles` holds declarative Nix configs for these hosts; `~/h-projek/homelab` is the source of truth for physical inventory, topology, networking and ops notes. Read them when you need context. `~/s-projek/home-ops` holds the k3s apps (Flux); a service's notes for agents (URL, API, gotchas) are in `apps/production/<category>/<app>/README.md`. Read that README before using the service.
 
-Secrets: `~/nix-secrets` holds SOPS secrets. My SOPS age key is a post-quantum key at `~/.config/sops/age/keys.txt` (generated on activation); sops finds it without env vars. home-ops `*.sops.yaml` still uses the SSH-derived key from its `.envrc`. Prefer `sops set`/`sops unset` so values aren't printed.
+Local checkouts can be stale: `git fetch` and read `origin/main` (`git show origin/main:<path>`) before deciding a doc, service or config doesn't exist.
+
+Secrets: `~/nix-secrets` holds SOPS secrets. My SOPS age key is a post-quantum key at `~/.config/sops/age/keys.txt` (generated on activation); sops finds it without env vars. home-ops `*.sops.yaml` still uses the SSH-derived key from its `.envrc`. Service URLs and API keys for agents are in `shared/*.enc.yaml`: look there before asking me for a credential, and read one value at a time with `sops decrypt --extract '["<key>"]' <file>`. Prefer `sops set`/`sops unset` so values aren't printed.
