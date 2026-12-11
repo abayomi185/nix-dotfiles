@@ -1,6 +1,7 @@
 {
   affinity = import ./affinity.nix;
   alt-tab = import ./alt-tab.nix;
+  antigravity-cli = import ./antigravity-cli.nix;
   autodesk-fusion = import ./autodesk-fusion.nix;
   balenaetcher = import ./balenaetcher.nix;
   bambu-studio = import ./bambu-studio.nix;

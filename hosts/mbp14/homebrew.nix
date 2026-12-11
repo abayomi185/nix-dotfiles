@@ -9,6 +9,7 @@
     outputs.darwinModules.brews.group_awsDev
     # outputs.darwinModules.brews.group_azureDev
     # outputs.darwinModules.brews.docker # Using OrbStack
+    outputs.darwinModules.brews.elevenlabs
     outputs.darwinModules.brews.hf
     outputs.darwinModules.brews.imagemagick
     outputs.darwinModules.brews.omlx
@@ -16,6 +17,7 @@
 
     # Casks - See ../../modules/darwin/casks/default.nix
     outputs.darwinModules.casks.affinity
+    outputs.darwinModules.casks.antigravity-cli
     outputs.darwinModules.casks.autodesk-fusion
     outputs.darwinModules.casks.balenaetcher
     outputs.darwinModules.casks.bambu-studio
@@ -52,6 +54,7 @@
     outputs.darwinModules.casks.spotify
     outputs.darwinModules.casks.steam
     outputs.darwinModules.casks.sublime-text
+    outputs.darwinModules.casks.t3-code-nightly
     outputs.darwinModules.casks.thinkorswim
     outputs.darwinModules.casks.xcodes-app
     outputs.darwinModules.casks.zen
