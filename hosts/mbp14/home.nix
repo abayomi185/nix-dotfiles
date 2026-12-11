@@ -26,6 +26,7 @@ in {
     # Dev - See ../../modules/home-manager/dev/default.nix
     outputs.homeManagerModules.dev.oh-my-pi
     outputs.homeManagerModules.dev.cargo-bins
+    outputs.homeManagerModules.dev.cloudflare
     outputs.homeManagerModules.dev.devenv
     outputs.homeManagerModules.dev.github
     outputs.homeManagerModules.dev.go
