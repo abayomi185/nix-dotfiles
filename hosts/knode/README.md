@@ -44,8 +44,19 @@ nix run nixpkgs#nixos-rebuild -- switch \
   --target-host root@knode${NODE_NUM}.internal.yomitosh.media
 ```
 
-Back up `/var/lib/rancher/k3s/server/cred/encryption-config.json`: etcd
-snapshots are unreadable without it.
+## etcd snapshots
+
+k3s servers snapshot etcd every 6h to R2 bucket `home-lab-etcd-snapshots`
+(home Cloudflare account) and keep 28. Manual snapshot on knode1:
+
+```sh
+k3s etcd-snapshot save --config /run/secrets/rendered/k3s-config.yaml
+```
+
+A restore needs `k3s_token` and `k3s_encryption_config`
+(`/var/lib/rancher/k3s/server/cred/encryption-config.json`) from nix-secrets
+`hosts/knode/default.enc.yaml`. See
+[k3s backup and restore](https://docs.k3s.io/datastore/backup-restore).
 
 To test intel gpu passthrough on knode4:
 
