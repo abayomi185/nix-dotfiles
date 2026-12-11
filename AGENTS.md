@@ -69,13 +69,14 @@ nix eval .#darwinConfigurations.<hostname>.config.system.build.toplevel --no-bui
 ## Infra (OpenTofu)
 
 `infra/<stack>/default.nix` is a terranix module for APIs Nix can't activate on
-(e.g. the UniFi controller). `nix run .#<stack> -- <tofu args>` renders it,
+(the UniFi controller, Proxmox guests). `nix run .#<stack> -- <tofu args>` renders it,
 decrypts `secrets.enc.yaml` into the env and runs `tofu`. State is encrypted
 and committed; commit `terraform.tfstate` after every apply.
 
 ```bash
 nix run .#unifi -- plan
 nix run .#unifi -- apply
+nix run .#proxmox -- plan
 ```
 
 ## Linting
