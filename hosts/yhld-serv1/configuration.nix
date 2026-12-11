@@ -22,6 +22,9 @@ in {
   nix.settings = {
     auto-optimise-store = true;
     experimental-features = ["nix-command" "flakes"];
+    # Test suites fan out to `cores` workers: 64 by default, ~40G of pytest.
+    cores = 16;
+    max-jobs = 2;
   };
   nix.gc = {
     automatic = true;
@@ -33,6 +36,11 @@ in {
   # Builds only take what the guests leave.
   nix.daemonCPUSchedPolicy = "idle";
   nix.daemonIOSchedClass = "idle";
+  # Guests (84G) and ARC (8G) leave ~30G of 125G: a build that outgrows its
+  # share dies in its own cgroup, before the kernel picks a guest instead.
+  # `--build-host root@` builds run in the SSH session, not under nix-daemon.
+  systemd.services.nix-daemon.serviceConfig.MemoryMax = "24G";
+  systemd.slices.user.sliceConfig.MemoryMax = "24G";
 
   # ── Host ────────────────────────────────────────────────────────────────
   time.timeZone = "Europe/London";
