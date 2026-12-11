@@ -7,6 +7,6 @@
     }
   ];
   homebrew.brews = [
-    "omlx"
+    "jundot/omlx/omlx"
   ];
 }
