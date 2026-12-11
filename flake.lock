@@ -649,6 +649,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-master": {
+      "locked": {
+        "lastModified": 1796997229,
+        "narHash": "sha256-5tlmcTj9YoMLAPjAzj5dKhJi9xwefy0mx23R0TRe+T4=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "35e0aac651876e9ef7372e2411b888c1005ea1d6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "master",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-stable": {
       "locked": {
         "lastModified": 1796208495,
@@ -738,6 +754,7 @@
         "nix-secrets": "nix-secrets",
         "nixos-raspberrypi": "nixos-raspberrypi",
         "nixpkgs-darwin": "nixpkgs-darwin",
+        "nixpkgs-master": "nixpkgs-master",
         "nixpkgs-stable": "nixpkgs-stable",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "rust-overlay": "rust-overlay",

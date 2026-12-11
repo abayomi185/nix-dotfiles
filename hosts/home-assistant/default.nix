@@ -2,8 +2,9 @@
   inputs,
   outputs,
 }:
-# Unstable: HA cannot downgrade, and stable lags the running HAOS release.
-inputs.nixpkgs-unstable.lib.nixosSystem {
+# Master until nixos-unstable has HA >= 2026.12.2 (orjson security fix), then
+# back to nixpkgs-unstable. HA cannot downgrade, so never go to stable.
+inputs.nixpkgs-master.lib.nixosSystem {
   system = "x86_64-linux";
   specialArgs = {inherit inputs outputs;};
   modules = [
