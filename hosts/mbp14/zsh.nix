@@ -30,6 +30,8 @@
 
       export SAM_CLI_TELEMETRY=0
 
+      export XDG_CONFIG_HOME="$HOME/.config"
+
       alias k=kubectl
 
       alias vi="nvim"
@@ -55,8 +57,6 @@
     profileExtra = ''
       # LANG config - fixes issues with SSH and tmux
       export LANG="en_US.UTF-8"
-
-      export XDG_CONFIG_HOME="$HOME/.config"
 
       #To allow Multi-threading scripts macOS
       export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
