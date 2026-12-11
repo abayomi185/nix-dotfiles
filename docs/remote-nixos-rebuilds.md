@@ -1,20 +1,20 @@
 # Remote NixOS rebuilds from macOS
 
-When rebuilding an `x86_64-linux` NixOS host from an Apple Silicon Mac, build on
-the Linux target instead of trying to build Linux derivations on Darwin:
+Build on `yhld-serv1` and activate on the target. Small guests such as the
+firewall can run out of memory during a build and take the network down.
 
 ```sh
 nix shell nixpkgs#nixos-rebuild -c nixos-rebuild switch \
   --flake .#<hostname> \
   --target-host root@<hostname-or-ip> \
-  --build-host root@<hostname-or-ip>
+  --build-host root@yhld-serv1.internal.yomitosh.media
 ```
 
-`--build-host` makes the target machine build the system closure. Private flake
-inputs such as `nix-secrets` are fetched/evaluated by the local machine and
-copied to the remote builder as encrypted store sources; the remote host does
-not need GitHub access for those inputs in this workflow.
+For off-site targets, add `--use-substitutes` so the target can fetch cached
+paths directly. For a non-root account with passwordless sudo, use
+`--target-host <user>@<hostname-or-ip>` and add `--use-remote-sudo`.
 
-SOPS plaintext is not decrypted locally or copied over. `sops-nix` decrypts on
-the target during activation using that host's configured age identity, e.g.
-`/etc/ssh/ssh_host_ed25519_key`.
+Your Mac evaluates private inputs such as `nix-secrets` and copies encrypted
+sources to the builder. The builder needs no GitHub access for those inputs.
+During activation, `sops-nix` decrypts secrets on the target using its configured
+age identity, such as `/etc/ssh/ssh_host_ed25519_key`.
