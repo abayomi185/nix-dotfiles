@@ -127,11 +127,11 @@ in {
     };
 
     # ── Containers ────────────────────────────────────────────────────────
-    # Ubuntu 20.04. Not imported yet; its rootfs is vm-602-disk-0 in the
-    # Kingston copy (homelab MIGRATION-INCUS.md).
+    # Ubuntu 24.04 with myst from ppa:mysteriumnetwork/node. `apply` only
+    # creates empty instances: launch images:ubuntu/24.04 by hand, then apply.
     mysterium-node = {
       type = "container";
-      description = "Proxmox CT 602";
+      description = "Mysterium VPN node";
       config =
         {
           "limits.cpu.allowance" = "50%";
