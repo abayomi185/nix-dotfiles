@@ -25,9 +25,9 @@
   ];
 in {
   system.activationScripts.postActivation.text = ''
-    echo "configuring spotlight exclusions..." >&2
+    echo "Configuring spotlight exclusions..." >&2
     pb=/usr/libexec/PlistBuddy
-    if ! $pb -c Print ${plist} >/dev/null 2>&1; then
+    if ! head -c1 ${plist} >/dev/null 2>&1; then
       echo "warning: can't read ${plist}; grant Full Disk Access to your terminal" >&2
     else
       $pb -c "Print :Exclusions" ${plist} >/dev/null 2>&1 || $pb -c "Add :Exclusions array" ${plist}
