@@ -86,12 +86,19 @@ in {
   };
   time.timeZone = "Europe/London";
   i18n.defaultLocale = "en_GB.UTF-8";
-  nix.settings.experimental-features = ["nix-command" "flakes"];
+  # 24G root: each HA bump adds a ~2.5G closure, so keep few generations.
+  nix.settings = {
+    experimental-features = ["nix-command" "flakes"];
+    auto-optimise-store = true;
+    min-free = 1024 * 1024 * 1024;
+    max-free = 4 * 1024 * 1024 * 1024;
+  };
   nix.gc = {
     automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 30d";
+    dates = "daily";
+    options = "--delete-older-than 7d";
   };
+  services.journald.settings.Journal.SystemMaxUse = "500M";
 
   services.openssh.enable = true;
   services.openssh.settings = {
@@ -163,7 +170,11 @@ in {
   };
 
   systemd.tmpfiles.rules =
-    ["d /var/lib/hass/panels 0755 hass hass"]
+    [
+      "d /var/lib/hass/panels 0755 hass hass"
+      # ESPHome toolchain downloads (~2G); re-fetched on the next compile.
+      "e /var/lib/esphome/.cache - - - 30d"
+    ]
     ++ lib.mapAttrsToList (slug: p: let
       file = pkgs.writeText "${slug}.yaml" (builtins.toJSON {
         strategy = {
