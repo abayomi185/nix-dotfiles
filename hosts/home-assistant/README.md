@@ -21,7 +21,7 @@ the Z2M frontend. The network key and PAN IDs are Z2M defaults; leave them unset
 
 ## Provisioning
 
-UEFI VM on VLAN 10: 2 vCPU, 2 GiB RAM, 24 GiB `local-lvm`. It keeps HAOS's
+UEFI VM on VLAN 10: 2 vCPU, 2 GiB RAM, 32 GiB `local-lvm`. It keeps HAOS's
 hostname `home` and MAC, so `home.internal.yomitosh.media` is unchanged.
 Never run it alongside HAOS: both would claim the SLZB radios.
 
