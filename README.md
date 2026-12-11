@@ -1,25 +1,11 @@
-# Yomi's NixOS Config
+# ❄️ Yomi’s Nix dotfiles
 
-## Structure
+My MacBook’s shell and my homelab’s firewall share a [flake](flake.nix).
 
-- [x] **hosts**: host devices and their configurations
-- [x] **modules/home-manager**: home-manager modules
-- [x] **modules/nixos**: system modules
-- [x] **modules/darwin**: macOS packages
-- [x] **overlays**: overlay definitions and setup
-- [ ] **pkgs**: WIP - custom builds and packages
+## Take a look around
 
-## Core Apps/Packages
+- **On my desk** · [MacBook Pro](hosts/mbp14/) and [Mac Studio](hosts/mstdo/) run nix-darwin. [Home Manager](modules/home-manager/) ties the two together.
+- **In the rack** · NixOS runs the [firewall](hosts/firewall/), [Home Assistant](hosts/home-assistant/) and [k3s nodes](hosts/knode/). Even the [UniFi network](infra/unifi/default.nix) lives here.
+- **In my terminal** · Follow [my MacBook setup](hosts/mbp14/home.nix) into [Zsh](modules/home-manager/shell/zsh.nix), [Starship](modules/home-manager/shell/starship.nix) and [Neovim](modules/home-manager/apps/neovim-unstable.nix).
 
-- ZSH
-- Neovim (AstroNvim)
-- Zellij
-- Starship
-- Wezterm/Ghostty
-- Hyprland (Old)
-
-## Tips
-
-- Update a single flake input with `nix flake update nix-secrets`
-- See [remote NixOS rebuilds](./docs/remote-nixos-rebuilds.md) for rebuilding
-  Linux hosts from macOS with `--build-host` and SOPS-nix.
+[Rebuild a Linux host from macOS](docs/remote-nixos-rebuilds.md) · [See what runs on the cluster →](https://github.com/abayomi185/home-ops)
