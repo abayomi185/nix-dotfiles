@@ -1,6 +1,6 @@
 # ❄️ Yomi’s Nix dotfiles
 
-My MacBook’s shell and my homelab’s firewall share a [flake](flake.nix).
+I use [Nix](flake.nix) to configure my Macs and run my homelab.
 
 ## Take a look around
 
