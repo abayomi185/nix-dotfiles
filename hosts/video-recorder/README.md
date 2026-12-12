@@ -85,8 +85,8 @@ The mount is `hard`, so writes stall rather than fail during a short NAS outage.
 A full disk or storage error can still interrupt recordings. Monitor NAS free
 space and service logs; automatic deletion is disabled.
 
-Allow the cameras' VLAN to reach the VM on UDP 8890-8892, and trusted
-viewing clients on TCP 8554 and 8888. The configuration currently permits MediaMTX requests
+Allow the cameras' VLAN to reach the VM on UDP 8890, 8891 and 8894, and trusted
+viewing clients on TCP 8554, 8888 and 8892, and UDP 8892. The configuration currently permits MediaMTX requests
 from `10.1.10.0/24`, `10.1.5.0/24`, `10.0.7.0/24`, and localhost. Adjust
 `trustedNetworks` if the cameras use another subnet. Routed clients must retain
 their source IP for these restrictions to apply.
@@ -106,7 +106,7 @@ close about 10 seconds after the camera stops. Set encryption to None:
 
 ```text
 srt://RECORDER_IP:8891   # a7v
-srt://RECORDER_IP:8892   # a7cr
+srt://RECORDER_IP:8894   # a7cr
 ```
 
 Other SRT clients select the path with the stream ID:
@@ -144,6 +144,12 @@ Preview uses MediaMTX's default Low-Latency HLS. Apple devices need HTTPS for it
 so on iPhone or iPad use a Traefik route in home-ops instead of the plain HTTP
 URLs. MediaMTX then sees Traefik's address, so viewing is limited by who can reach
 that route rather than by `trustedNetworks`.
+
+For sub-second browser previews, use MoQ, for example
+`https://RECORDER_IP:8892/a7v`. MediaMTX serves it with a self-signed
+certificate: accept the warning once. It needs WebTransport with certificate
+hashes, which every current browser except iOS Safari has, and it can't go
+through Traefik.
 
 ## Recordings and operation
 
