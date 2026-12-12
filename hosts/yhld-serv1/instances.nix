@@ -105,11 +105,15 @@ in {
 
     sonamesh = vm {
       vmid = 301;
-      cpu = 1;
+      cpu = 2;
       memory = "2GiB";
       disk = "16GiB";
       priority = 10;
-      nics = [(nic "eth0" "vmbr0" "BC:24:11:C4:7E:4B")];
+      nics = [
+        (nic "eth0" "vmbr0" "BC:24:11:C4:7E:4B")
+        # AirPlay 2 container (hosts/sonamesh/airplay.nix).
+        (nic "eth1" "vmbr0" "BC:24:11:C4:7E:4C")
+      ];
       # AMD USB controller carrying the UMC1820 audio interface.
       devices.usb-controller = {
         type = "pci";
