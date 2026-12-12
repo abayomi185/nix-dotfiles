@@ -1,38 +1,13 @@
-{
-  config,
-  pkgs,
-  ...
-}: let
-  # AES67 already owns PTP ports 319/320. Classic AirPlay needs no NQPTP.
-  package = pkgs.shairport-sync.override {enableAirplay2 = false;};
+# AirPlay 2 receiver in a container on its own NIC (eth1). NQPTP needs UDP
+# 319/320 to itself, and the AES67 ptp4l already holds them on eth0. Audio goes
+# to the host PipeWire through its socket.
+{config, ...}: let
   sinkName = "sonamesh.airplay";
-  configFile = (pkgs.formats.libconfig {}).generate "sonamesh-airplay.conf" {
-    general = {
-      name = "SonaMesh Speakers";
-      output_backend = "pipewire";
-      mdns_backend = "avahi";
-      port = 5000;
-      udp_port_base = 6001;
-      udp_port_range = 10;
-    };
-    pipewire = {
-      application_name = "SonaMesh AirPlay";
-      node_name = "sonamesh.airplay.receiver";
-      sink_target = sinkName;
-    };
-    diagnostics.log_output_to = "stderr";
-  };
+  # The lingering sonamesh user (configuration.nix) owns PipeWire.
+  uid = 1000;
+  runtimeDir = "/run/user/${toString uid}";
 in {
-  services.avahi.settings.publish.disable-user-service-publishing = false;
-  networking.firewall = {
-    allowedTCPPorts = [5000];
-    allowedUDPPortRanges = [
-      {
-        from = 6001;
-        to = 6010;
-      }
-    ];
-  };
+  networking.dhcpcd.denyInterfaces = ["eth1"];
 
   # Map stereo to the same physical pair as the SonaMesh playback routes.
   services.pipewire.extraConfig.pipewire."20-airplay" = {
@@ -59,19 +34,69 @@ in {
     ];
   };
 
-  systemd.user.services.shairport-sync = {
-    description = "SonaMesh AirPlay receiver";
-    wantedBy = ["default.target"];
-    partOf = ["pipewire.service"];
-    wants = ["pipewire.service" "wireplumber.service"];
-    after = ["pipewire.service" "wireplumber.service"];
-    unitConfig.ConditionUser = "sonamesh";
-    serviceConfig = {
-      Type = "simple";
-      ExecStart = "${package}/bin/shairport-sync -c ${configFile}";
-      Restart = "always";
-      RestartSec = "3s";
+  systemd.services."container@airplay" = {
+    requires = ["user-runtime-dir@${toString uid}.service"];
+    after = ["user-runtime-dir@${toString uid}.service"];
+  };
+
+  containers.airplay = {
+    autoStart = true;
+    privateNetwork = true;
+    interfaces = ["eth1"];
+    bindMounts.${runtimeDir} = {
+      hostPath = runtimeDir;
+      isReadOnly = false;
+    };
+
+    config = {pkgs, ...}: {
+      networking = {
+        interfaces.eth1.useDHCP = true;
+        # Only the AirPlay services listen here, and AirPlay 2 opens dynamic
+        # TCP and UDP ports.
+        firewall.enable = false;
+      };
+
+      # IPv6 adverts break AirPlay 2 for clients on other subnets.
+      services.avahi.settings.server.use-ipv6 = false;
+
+      systemd.services.nqptp = {
+        description = "NQPTP timing for AirPlay 2";
+        wantedBy = ["multi-user.target"];
+        serviceConfig = {
+          ExecStart = "${pkgs.nqptp}/bin/nqptp";
+          DynamicUser = true;
+          AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
+          Restart = "always";
+        };
+      };
+
+      services.shairport-sync = {
+        enable = true;
+        package = pkgs.shairport-sync-airplay2;
+        user = "sonamesh";
+        group = "users";
+        settings = {
+          general = {
+            name = "SonaMesh Speakers";
+            output_backend = "pipewire";
+            mdns_backend = "avahi";
+          };
+          pipewire = {
+            application_name = "SonaMesh AirPlay";
+            node_name = "sonamesh.airplay.receiver";
+            sink_target = sinkName;
+          };
+        };
+      };
+      # Same uid as the host owner of the PipeWire socket.
+      users.users.sonamesh.uid = uid;
+      systemd.services.shairport-sync = {
+        wants = ["nqptp.service"];
+        after = ["nqptp.service"];
+        environment.XDG_RUNTIME_DIR = runtimeDir;
+      };
+
+      system.stateVersion = "26.05";
     };
   };
-  environment.systemPackages = [package];
 }
