@@ -146,10 +146,10 @@ URLs. MediaMTX then sees Traefik's address, so viewing is limited by who can rea
 that route rather than by `trustedNetworks`.
 
 For sub-second browser previews, use MoQ, for example
-`https://RECORDER_IP:8892/a7v`. MediaMTX serves it with a self-signed
-certificate: accept the warning once. It needs WebTransport with certificate
-hashes, which every current browser except iOS Safari has, and it can't go
-through Traefik.
+`https://video-recorder.internal.yomitosh.media:8892/a7v`. Use the hostname:
+the Let's Encrypt certificate is for that name. NixOS ACME gets and renews it
+over Cloudflare DNS (token in nix-secrets) and restarts MediaMTX on renewal.
+MoQ needs a browser with WebTransport and can't go through Traefik.
 
 ## Recordings and operation
 
