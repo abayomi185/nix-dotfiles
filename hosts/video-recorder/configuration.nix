@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   modulesPath,
@@ -21,6 +22,8 @@
     a7cr = 8894;
   };
   relayUdpPort = port: port + 1000;
+  moqDomain = "video-recorder.internal.yomitosh.media";
+  moqCertDir = "/var/lib/acme/${moqDomain}";
 in {
   imports = [
     "${modulesPath}/profiles/qemu-guest.nix"
@@ -113,6 +116,9 @@ in {
       hlsAddress = ":8888";
       hlsAllowOrigins = [];
       webrtc = false;
+      # Browsers only open WebTransport to a trusted cert, so MoQ uses ACME's.
+      moqServerKey = "${moqCertDir}/key.pem";
+      moqServerCert = "${moqCertDir}/fullchain.pem";
       srt = true;
       srtAddress = ":8890";
       pathDefaults = {
@@ -138,14 +144,14 @@ in {
       mediamtx = {
         # A missing NAS mount must not redirect recordings onto the root disk.
         unitConfig.RequiresMountsFor = recordingDir;
+        # The MoQ cert files must exist before MediaMTX starts.
+        wants = ["acme-${moqDomain}.service"];
+        after = ["acme-${moqDomain}.service"];
         serviceConfig = {
           DynamicUser = lib.mkForce false;
           Group = lib.mkForce "users";
           UMask = "0007";
           RestartSec = "5s";
-          # MoQ saves its self-signed auto.key/auto.crt in the working directory.
-          StateDirectory = "mediamtx";
-          WorkingDirectory = "/var/lib/mediamtx";
         };
       };
     }
@@ -169,6 +175,26 @@ in {
 
   # MediaMTX also checks source networks for every publish/read request. Relay
   # ports bypass that (MediaMTX sees 127.0.0.1), so the VM must stay LAN-only.
+  # ── MoQ certificate ────────────────────────────────────
+  sops = {
+    defaultSopsFile = "${inputs.nix-secrets}/hosts/video-recorder/default.enc.yaml";
+    # Cloudflare token limited to DNS edits on yomitosh.media.
+    secrets.cloudflare_dns_api_token = {};
+  };
+
+  security.acme = {
+    acceptTerms = true;
+    certs.${moqDomain} = {
+      dnsProvider = "cloudflare";
+      # The LAN resolver answers for internal.yomitosh.media itself; lego must
+      # see the public Cloudflare zone.
+      dnsResolver = "1.1.1.1:53";
+      credentialFiles.CLOUDFLARE_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare_dns_api_token.path;
+      group = "users";
+      reloadServices = ["mediamtx"];
+    };
+  };
+
   # MoQ needs 8892 on both TCP (web page) and UDP (WebTransport).
   networking.firewall.allowedTCPPorts = [8554 8888 8892];
   networking.firewall.allowedUDPPorts = [8890 8892] ++ lib.attrValues sonySrtRelays;
