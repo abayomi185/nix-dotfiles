@@ -24,6 +24,7 @@ in {
     outputs.homeManagerModules.apps.vscode
 
     # Dev - See ../../modules/home-manager/dev/default.nix
+    outputs.homeManagerModules.dev.agent-skills
     outputs.homeManagerModules.dev.oh-my-pi
     outputs.homeManagerModules.dev.cargo-bins
     outputs.homeManagerModules.dev.cloudflare

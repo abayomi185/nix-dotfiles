@@ -1,0 +1,17 @@
+# <source> <skill>
+abayomi185/private-skills build-in-public-reels
+abayomi185/skills animated-system-diagram
+abayomi185/skills design-proposal
+abayomi185/skills explain-diff-html
+abayomi185/skills jira-ticket
+abayomi185/skills paste-rs
+abayomi185/skills socratic-tutor
+abayomi185/skills uv-ruff
+builderio/skills visual-plan
+builderio/skills visual-recap
+cursor/plugins unslop
+github/awesome-copilot git-commit
+mattpocock/skills caveman
+mattpocock/skills grill-me
+mattpocock/skills improve-codebase-architecture
+pbakaus/impeccable impeccable
