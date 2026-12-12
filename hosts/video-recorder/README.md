@@ -148,7 +148,7 @@ that route rather than by `trustedNetworks`.
 For sub-second browser previews, use MoQ, for example
 `https://video-recorder.internal.yomitosh.media:8892/a7v`. Use the hostname:
 the Let's Encrypt certificate is for that name. NixOS ACME gets and renews it
-over Cloudflare DNS (token in nix-secrets) and restarts MediaMTX on renewal.
+over Cloudflare DNS (token in nix-secrets); MediaMTX reloads it on change.
 MoQ needs a browser with WebTransport and can't go through Traefik.
 
 ## Recordings and operation

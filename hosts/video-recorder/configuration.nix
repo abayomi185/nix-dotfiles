@@ -191,7 +191,6 @@ in {
       dnsResolver = "1.1.1.1:53";
       credentialFiles.CLOUDFLARE_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare_dns_api_token.path;
       group = "users";
-      reloadServices = ["mediamtx"];
     };
   };
 
