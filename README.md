@@ -1,11 +1,19 @@
-# ❄️ Yomi’s Nix dotfiles
+# nix-dotfiles
 
-I use [Nix](flake.nix) to configure my Macs and run my homelab.
+My [flake](flake.nix) for keeping a couple of Macs and a small NixOS homelab mostly in sync.
+Some modules are tidy. Others still have late-night fixes I keep meaning to clean up.
 
-## Take a look around
+## Layout
 
-- **On my desk** · [MacBook Pro](hosts/mbp14/) and [Mac Studio](hosts/mstdo/) run nix-darwin. [Home Manager](modules/home-manager/) ties the two together.
-- **In the rack** · NixOS runs the [firewall](hosts/firewall/), [Home Assistant](hosts/home-assistant/) and [k3s nodes](hosts/knode/). Even the [UniFi network](infra/unifi/default.nix) lives here.
-- **In my terminal** · Follow [my MacBook setup](hosts/mbp14/home.nix) into [Zsh](modules/home-manager/shell/zsh.nix), [Starship](modules/home-manager/shell/starship.nix) and [Neovim](modules/home-manager/apps/neovim-unstable.nix).
+- [`hosts/`](hosts/) — my nix-darwin Macs and NixOS boxes
+- [`modules/`](modules/) — shared system and Home Manager configs
+- [`pkgs/`](pkgs/) — custom packages and odds and ends
+- [`infra/`](infra/) — UniFi network config
 
-[Rebuild a Linux host from macOS](docs/remote-nixos-rebuilds.md) · [See what runs on the cluster →](https://github.com/abayomi185/home-ops)
+Secrets live in a private repo and get decrypted by `sops-nix`.
+
+## Elsewhere
+
+- [Remote rebuilds](docs/remote-nixos-rebuilds.md) — how I rebuild Linux hosts from my Mac
+- [homelab](https://github.com/abayomi185/homelab) — hardware notes and wiring
+- [home-ops](https://github.com/abayomi185/home-ops) — what runs on the k3s cluster
