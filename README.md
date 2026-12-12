@@ -1,7 +1,6 @@
 # nix-dotfiles
 
 My [flake](flake.nix) for keeping a couple of Macs and a small NixOS homelab mostly in sync.
-Some modules are tidy. Others still have late-night fixes I keep meaning to clean up.
 
 ## Layout
 
@@ -10,7 +9,7 @@ Some modules are tidy. Others still have late-night fixes I keep meaning to clea
 - [`pkgs/`](pkgs/) — custom packages and odds and ends
 - [`infra/`](infra/) — UniFi network config
 
-Secrets live in a private repo and get decrypted by `sops-nix`.
+A few private bits live in a separate repo.
 
 ## Elsewhere
 
