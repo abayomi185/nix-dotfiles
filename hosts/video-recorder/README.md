@@ -86,7 +86,7 @@ A full disk or storage error can still interrupt recordings. Monitor NAS free
 space and service logs; automatic deletion is disabled.
 
 Allow the cameras' VLAN to reach the VM on UDP 8890, 8891 and 8894, and trusted
-viewing clients on TCP 8554, 8888 and 8892, and UDP 8892. The configuration currently permits MediaMTX requests
+viewing clients on TCP 443, 8554 and 8888, and UDP 443. The configuration currently permits MediaMTX requests
 from `10.1.10.0/24`, `10.1.5.0/24`, `10.0.7.0/24`, and localhost. Adjust
 `trustedNetworks` if the cameras use another subnet. Routed clients must retain
 their source IP for these restrictions to apply.
@@ -146,8 +146,9 @@ URLs. MediaMTX then sees Traefik's address, so viewing is limited by who can rea
 that route rather than by `trustedNetworks`.
 
 For sub-second browser previews, use MoQ, for example
-`https://video-recorder.internal.yomitosh.media:8892/a7v`. Use the hostname:
-the Let's Encrypt certificate is for that name. NixOS ACME gets and renews it
+`https://live.internal.yomitosh.media/a7v`. Use that hostname (or
+`video-recorder.internal.yomitosh.media`): the Let's Encrypt certificate
+covers both. NixOS ACME gets and renews it
 over Cloudflare DNS (token in nix-secrets); MediaMTX reloads it on change.
 MoQ needs a browser with WebTransport and can't go through Traefik.
 

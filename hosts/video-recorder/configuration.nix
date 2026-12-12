@@ -18,7 +18,7 @@
   # retransmission.
   sonySrtRelays = {
     a7v = 8891;
-    # 8892-8893 are MediaMTX's MoQ ports.
+    # 8893 is MediaMTX's MoQ QUIC port.
     a7cr = 8894;
   };
   relayUdpPort = port: port + 1000;
@@ -119,6 +119,9 @@ in {
       # Browsers only open WebTransport to a trusted cert, so MoQ uses ACME's.
       moqServerKey = "${moqCertDir}/key.pem";
       moqServerCert = "${moqCertDir}/fullchain.pem";
+      # Port-free links: https://live.internal.yomitosh.media/<path>
+      moqHTTP2Address = ":443";
+      moqHTTP3Address = ":443";
       srt = true;
       srtAddress = ":8890";
       pathDefaults = {
@@ -152,6 +155,8 @@ in {
           Group = lib.mkForce "users";
           UMask = "0007";
           RestartSec = "5s";
+          # MoQ listens on 443.
+          AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
         };
       };
     }
@@ -191,12 +196,13 @@ in {
       dnsResolver = "1.1.1.1:53";
       credentialFiles.CLOUDFLARE_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare_dns_api_token.path;
       group = "users";
+      extraDomainNames = ["live.internal.yomitosh.media"];
     };
   };
 
-  # MoQ needs 8892 on both TCP (web page) and UDP (WebTransport).
-  networking.firewall.allowedTCPPorts = [8554 8888 8892];
-  networking.firewall.allowedUDPPorts = [8890 8892] ++ lib.attrValues sonySrtRelays;
+  # MoQ needs 443 on both TCP (web page) and UDP (WebTransport).
+  networking.firewall.allowedTCPPorts = [443 8554 8888];
+  networking.firewall.allowedUDPPorts = [443 8890] ++ lib.attrValues sonySrtRelays;
   environment.systemPackages = with pkgs; [git];
   system.stateVersion = "26.05";
 }

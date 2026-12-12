@@ -74,6 +74,7 @@
         "yhld-serv1.internal.yomitosh.media,10.1.5.12"
         "network-share.internal.yomitosh.media,10.1.5.124" # NAS on yhld-serv1 (static, no lease)
         "yhld-vpsr1.internal.yomitosh.media,10.13.13.1"
+        "live.internal.yomitosh.media,10.1.5.105" # MoQ previews on video-recorder
       ];
 
       no-hosts = false;
