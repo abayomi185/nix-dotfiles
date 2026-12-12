@@ -7,6 +7,7 @@
 in {
   imports = [
     ./airplay.nix
+    ./spotify.nix
     ./disk-config.nix
     ./hardware-configuration.nix
     ../shared/incus-guest.nix

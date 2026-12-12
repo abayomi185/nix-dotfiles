@@ -8,6 +8,8 @@ inputs.nixpkgs-stable.lib.nixosSystem {
   specialArgs = {inherit inputs outputs pDiskDevice;};
   modules = [
     inputs.disko.nixosModules.disko
+    inputs.sops-nix.nixosModules.sops
+    outputs.nixosModules.sops
     ./configuration.nix
   ];
 }
