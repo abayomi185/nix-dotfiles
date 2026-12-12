@@ -1,4 +1,4 @@
-# Skills installed with npx skills: <source> <skill>
+# <source> <skill>
 abayomi185/private-skills build-in-public-reels
 abayomi185/skills animated-system-diagram
 abayomi185/skills design-proposal
