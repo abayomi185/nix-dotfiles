@@ -14,10 +14,11 @@
   url = "https://soloist-builds.spotifycdn.com/soloist_release_x86_64.tar.gz";
   # A generic glibc binary: run it through the loader instead of nix-ld.
   # libpipewire is loaded at runtime.
+  pipewire = config.services.pipewire.package;
   soloist = lib.escapeShellArgs [
     pkgs.stdenv.cc.bintools.dynamicLinker
     "--library-path"
-    (lib.makeLibraryPath [pkgs.stdenv.cc.cc.lib pkgs.pipewire])
+    (lib.makeLibraryPath [pkgs.stdenv.cc.cc.lib pipewire])
     "${dir}/soloist"
   ];
   prepare = pkgs.writeShellApplication {
@@ -56,6 +57,9 @@ in {
     wants = ["pipewire.service" "wireplumber.service"];
     after = ["pipewire.service" "wireplumber.service"];
     unitConfig.ConditionUser = "sonamesh";
+    # Soloist only looks for client.conf in FHS paths, else plays to a dummy
+    # driver.
+    environment.PIPEWIRE_CONFIG_DIR = "${pipewire}/share/pipewire";
     serviceConfig = {
       ExecStartPre = lib.getExe prepare;
       # Plays into the AirPlay stereo sink, which maps to UMC1820 AUX0/AUX1.
