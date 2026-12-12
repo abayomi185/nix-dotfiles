@@ -26,6 +26,7 @@ Live since 2026-12-04, booting from the Kingston NVMe.
 | `instance-tools.nix` | `yhld-serv1.instances` option, `yhld-serv1-instances`, `yhld-serv1-import-disk` |
 | `instances.nix` | the guests |
 | `backups.nix` | weekly `incus export` to `/mnt/mocrucial/incus-backups` |
+| `auto-deploy.nix` | hourly deploy of `home-assistant` from main (read-only deploy key on nix-secrets: this host's SSH host key) |
 
 ## Build and deploy
 

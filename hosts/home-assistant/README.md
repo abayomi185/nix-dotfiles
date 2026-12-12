@@ -13,6 +13,10 @@ its database.
 | ESPHome Device Builder | `services.esphome` |
 | Music Assistant | `services.music-assistant` |
 
+yhld-serv1 deploys this host hourly from `main` (`hosts/yhld-serv1/auto-deploy.nix`), so
+merged changes go live within the hour. A failed eval or build leaves it as it
+was: `journalctl -u auto-deploy` on yhld-serv1.
+
 Sidebar panels embed the add-on UIs through LAN HTTPS routes in home-ops
 (`{music,zigbee,esphome}.home.local.yomitosh.media`).
 
