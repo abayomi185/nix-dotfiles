@@ -1,4 +1,5 @@
 {
+  agent-skills = import ./agent-skills;
   bun = import ./bun.nix;
   cargo-bins = import ./cargo-bins.nix;
   cloudflare = import ./cloudflare.nix;
