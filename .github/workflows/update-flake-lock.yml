@@ -1,0 +1,33 @@
+# Opens (or refreshes) one PR bumping flake.lock daily. Merge it by hand.
+# Private git+ssh inputs (nix-secrets, sonamesh) are skipped: the runner has
+# no key for them; bump those locally with `nix flake update <input>`.
+name: update-flake-lock
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    if: github.repository == 'abayomi185/nix-dotfiles'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/determinate-nix-action@v3
+      - name: List public inputs
+        id: inputs
+        run: |
+          inputs=$(jq -r '.nodes as $n | .nodes.root.inputs | to_entries[]
+            | select($n[.value].original.type != "git") | .key' flake.lock | xargs)
+          echo "inputs=$inputs" >> "$GITHUB_OUTPUT"
+      - uses: DeterminateSystems/update-flake-lock@v29
+        with:
+          inputs: ${{ steps.inputs.outputs.inputs }}
+          branch: update-flake-lock
+          pr-title: "chore(flake): update flake.lock"
+          commit-msg: "chore(flake): update flake.lock"
