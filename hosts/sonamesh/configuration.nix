@@ -7,6 +7,7 @@
 in {
   imports = [
     ./airplay.nix
+    ./iris.nix
     ./spotify.nix
     ./disk-config.nix
     ./hardware-configuration.nix
