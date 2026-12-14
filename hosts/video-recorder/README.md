@@ -86,7 +86,8 @@ A full disk or storage error can still interrupt recordings. Monitor NAS free
 space and service logs; automatic deletion is disabled.
 
 Allow the cameras' VLAN to reach the VM on UDP 8890, 8891 and 8894, and trusted
-viewing clients on TCP 8554, 8888 and 8892, and UDP 8892. The configuration currently permits MediaMTX requests
+viewing clients on TCP 8554 and 8888, and UDP 8189 (WebRTC media). Traefik
+needs TCP 8889. The configuration currently permits MediaMTX requests
 from `10.1.10.0/24`, `10.1.5.0/24`, `10.0.7.0/24`, and localhost. Adjust
 `trustedNetworks` if the cameras use another subnet. Routed clients must retain
 their source IP for these restrictions to apply.
@@ -145,11 +146,10 @@ so on iPhone or iPad use a Traefik route in home-ops instead of the plain HTTP
 URLs. MediaMTX then sees Traefik's address, so viewing is limited by who can reach
 that route rather than by `trustedNetworks`.
 
-For sub-second browser previews, use MoQ, for example
-`https://RECORDER_IP:8892/a7v`. MediaMTX serves it with a self-signed
-certificate: accept the warning once. It needs WebTransport with certificate
-hashes, which every current browser except iOS Safari has, and it can't go
-through Traefik.
+For sub-second browser previews, use WebRTC through Traefik, for example
+`https://live.local.yomitosh.media/a7v` (route in home-ops). The page goes through
+Traefik; the video goes straight to the VM on UDP 8189. H.265 needs Safari or
+Chrome 136+. WebRTC can't carry AAC, so these previews are silent.
 
 ## Recordings and operation
 
