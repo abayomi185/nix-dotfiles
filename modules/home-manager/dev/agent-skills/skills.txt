@@ -1,5 +1,5 @@
 # <source> <skill>
-abayomi185/private-skills build-in-public-reels
+git@github.com:abayomi185/private-skills.git build-in-public-reels
 abayomi185/skills animated-system-diagram
 abayomi185/skills design-proposal
 abayomi185/skills explain-diff-html
