@@ -13,7 +13,7 @@
     while read -r source skill; do
       [[ -z $source || $source == \#* ]] && continue
       jq -e --arg s "$skill" '.skills[$s]' "$lock" >/dev/null 2>&1 && continue
-      run skills add "$source" --skill "$skill" -g -a claude-code -y \
+      run skills add "$source" --skill "$skill" -g -a claude-code -y </dev/null \
         || warnEcho "agent-skills: could not install $skill from $source"
     done < ${./skills.txt}
   '';
