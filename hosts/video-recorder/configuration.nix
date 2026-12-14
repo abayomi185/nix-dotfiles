@@ -17,7 +17,6 @@
   # retransmission.
   sonySrtRelays = {
     a7v = 8891;
-    # 8892-8893 are MediaMTX's MoQ ports.
     a7cr = 8894;
   };
   relayUdpPort = port: port + 1000;
@@ -112,7 +111,9 @@ in {
       hls = true;
       hlsAddress = ":8888";
       hlsAllowOrigins = [];
-      webrtc = false;
+      # WebRTC previews go through Traefik; media goes straight to UDP 8189.
+      webrtcAllowOrigins = [];
+      moq = false;
       srt = true;
       srtAddress = ":8890";
       pathDefaults = {
@@ -143,9 +144,6 @@ in {
           Group = lib.mkForce "users";
           UMask = "0007";
           RestartSec = "5s";
-          # MoQ saves its self-signed auto.key/auto.crt in the working directory.
-          StateDirectory = "mediamtx";
-          WorkingDirectory = "/var/lib/mediamtx";
         };
       };
     }
@@ -169,9 +167,8 @@ in {
 
   # MediaMTX also checks source networks for every publish/read request. Relay
   # ports bypass that (MediaMTX sees 127.0.0.1), so the VM must stay LAN-only.
-  # MoQ needs 8892 on both TCP (web page) and UDP (WebTransport).
-  networking.firewall.allowedTCPPorts = [8554 8888 8892];
-  networking.firewall.allowedUDPPorts = [8890 8892] ++ lib.attrValues sonySrtRelays;
+  networking.firewall.allowedTCPPorts = [8554 8888 8889];
+  networking.firewall.allowedUDPPorts = [8189 8890] ++ lib.attrValues sonySrtRelays;
   environment.systemPackages = with pkgs; [git];
   system.stateVersion = "26.05";
 }
