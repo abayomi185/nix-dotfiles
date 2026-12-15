@@ -1,7 +1,7 @@
 # Pi 4 wifi-repeater — system config.
 #
 # Topology:
-#   INTERNET → main router → eth0 (DHCP) → Pi → wlan0 (AWUS0360ACS, 2.4 GHz AP) → Tesla
+#   INTERNET → main router → eth0 (DHCP) → Pi → wlan0 (AWUS036ACS, 2.4 GHz AP) → Tesla
 #
 # See ./README.md for SOPS secret setup and flashing instructions.
 {
@@ -24,7 +24,7 @@
     auto-optimise-store = true;
   };
 
-  # ── Wireless driver (AWUS0360ACS = RTL8811AU) ──────────
+  # ── Wireless driver (AWUS036ACS = RTL8811AU) ──────────
   # In-kernel rtw_8821au (mainline from 6.13, polished in 6.14)
   # covers the RTL8811AU (0bda:0811). Used in-kernel here because
   # pkgs.rtl8821au is broken on kernels ≥ 6.15 and morrownr has
@@ -35,7 +35,7 @@
 
   # Disable onboard WiFi/BT so hostapd has clean control of the USB radio.
   # Per morrownr/USB-WiFi AP guide: Pi 4 USB subsystem is shared 1200 mA budget;
-  # AWUS0360ACS draws ~500 mA peak so it fits if nothing else is on USB.
+  # AWUS036ACS draws ~500 mA peak so it fits if nothing else is on USB.
   hardware.raspberry-pi.config.all = {
     dt-overlays = {
       disable-bt.enable = true;
@@ -58,7 +58,7 @@
   networking.dhcpcd.enable = true;
   networking.interfaces.eth0.useDHCP = true;
 
-  # Downstream: wlan0 (AWUS0360ACS) static 192.168.50.1/24.
+  # Downstream: wlan0 (AWUS036ACS) static 192.168.50.1/24.
   networking.interfaces.wlan0.ipv4.addresses = [
     {
       address = "192.168.50.1";

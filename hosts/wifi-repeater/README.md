@@ -1,14 +1,14 @@
 # wifi-repeater
 
-Raspberry Pi 4B / Pi 400 running NixOS as a 2.4 GHz wireless
+Raspberry Pi 4B running NixOS as a 2.4 GHz wireless
 repeater. eth0 (DHCP from the main router) bridges to wlan0
-(AWUS0360ACS in AP mode) via NAT masquerade, with dnsmasq
+(AWUS036ACS in AP mode) via NAT masquerade, with dnsmasq
 serving DHCP on the AP subnet.
 
 ## Hardware
 
-- Raspberry Pi 4B or Pi 400
-- ALFA AWUS0360ACS (RTL8811AU, USB 2.0) — single radio
+- Raspberry Pi 4B
+- ALFA AWUS036ACS (RTL8811AU, USB 2.0) — single radio
 - SD card 16 GB+
 - Ethernet cable from the main router
 
@@ -17,7 +17,7 @@ time. 2.4 GHz only here.
 
 ## Throughput
 
-AWUS0360ACS is USB 2.0 + 1×1 802.11ac. PHY 150 Mbps on 2.4 GHz;
+AWUS036ACS is USB 2.0 + 1×1 802.11ac. PHY 150 Mbps on 2.4 GHz;
 real TCP ~80–100 Mbps. The Pi 4's gigabit ethernet is ~940 Mbps,
 so the radio is the bottleneck. The Pi 4 USB subsystem shares
 1200 mA; the adapter peaks at ~500 mA, so nothing else on USB.

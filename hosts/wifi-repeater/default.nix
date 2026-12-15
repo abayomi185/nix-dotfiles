@@ -1,8 +1,8 @@
 # Raspberry Pi 4 wifi-repeater host entry point.
 #
-# - Pi 4B / Pi 400 (aarch64-linux)
+# - Pi 4B (aarch64-linux)
 # - eth0 upstream (DHCP from main router, long cable to basement)
-# - wlan0 (AWUS0360ACS, RTL8811AU) downstream as 2.4 GHz AP for the Tesla
+# - wlan0 (AWUS036ACS, RTL8811AU) downstream as 2.4 GHz AP for the Tesla
 # - Driver: morrownr/8821au-20210708 (nixpkgs `rtl8821au`)
 # - Flash via: `nix build .#wifi-repeater.config.system.build.sdImage`
 #
