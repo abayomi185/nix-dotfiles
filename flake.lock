@@ -521,10 +521,10 @@
     "nix-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1797081411,
-        "narHash": "sha256-18pA/hxugj5r1DxHnJykeDxRAbhvb8kpwMpJ9tyE91s=",
+        "lastModified": 1797366569,
+        "narHash": "sha256-rV4VB5T47tc4BbxdhNYuNCOCd4H6KsKv+hyRCKERp8M=",
         "ref": "main",
-        "rev": "9fcfe0672b3c5d8fc1d91bf579596c539597e93a",
+        "rev": "5d8d9d49589f9f783f893e3fc831e3604bff2954",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/abayomi185/nix-secrets.git"
