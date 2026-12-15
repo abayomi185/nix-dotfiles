@@ -14,7 +14,7 @@ hotel ethernet → eth0 ────────────┴→ Pi (NAT) → 
 | --- | --- |
 | `wlan-up`, `eth0`, `wg-split`, `wg-full` | NetworkManager |
 | `wlan-ap` (AP, `172.31.250.0/24`) | hostapd + dnsmasq |
-| UI | Cockpit, `https://172.31.250.1:9090` |
+| UI | Cockpit, `https://travel-router:9090` (or `https://172.31.250.1:9090`) |
 
 ## Hardware
 
@@ -33,7 +33,7 @@ and `wlan-up` don't swap between boots.
 
 ## Use (phone)
 
-1. Join the `Airport` WiFi, open `https://172.31.250.1:9090` (self-signed
+1. Join the `Airport` WiFi, open `https://travel-router:9090` (self-signed
    cert), log in as `yom`. Turn on administrative access to change
    networks.
 2. **Networking → Wi-Fi** (`wlan-up`): pick the hotel network.
