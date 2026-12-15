@@ -7,12 +7,12 @@ clients out the uplink, and can tunnel them to the YHLD-VPSR1 WireGuard hub.
 ```
 hotel WiFi → wlan-up (AWUS036ACS) ┐
 hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard) → devices
-                                      └→ wg0 → YHLD-VPSR1 hub
+                                      └→ wg-split / wg-full → YHLD-VPSR1 hub
 ```
 
 | Piece | Owner |
 | --- | --- |
-| `wlan-up`, `eth0`, `wg0` | NetworkManager |
+| `wlan-up`, `eth0`, `wg-split`, `wg-full` | NetworkManager |
 | `wlan-ap` (AP, `172.31.250.0/24`) | hostapd + dnsmasq |
 | UI | Cockpit, `https://172.31.250.1:9090` |
 
@@ -24,7 +24,7 @@ hotel ethernet → eth0 ────────────┴→ Pi (NAT) → 
 - SD card 16 GB+
 
 Radio roles: the onboard radio is fine for a room (~7–8 clients on stock
-firmware), 5 GHz on non-DFS channels only. In-kernel `rtw_8821au` (mainline
+firmware), 5 GHz on non-DFS channels only. In-kernel `rtw88_8821au` (mainline
 from 6.13) has open AP-mode bugs ([lwfinger/rtw88#450][rtw88-ap]) but works
 as a client, and its external antenna helps with weak hotel WiFi.
 
@@ -40,12 +40,14 @@ and `wlan-up` don't swap between boots.
    Ethernet is picked up automatically.
 3. Captive portal: the phone shows it as usual, because portal traffic
    goes straight out the uplink on split tunnel. One login covers every
-   device, as the hotel only sees the Pi.
-4. **Networking → VPN**, pick one (activating one replaces the other):
-   - **VPN: home only** (default, autoconnects): only `10.13.13.0/24` goes
-     through the tunnel.
-   - **VPN: everything**: all traffic exits via the hub; DNS goes only to
-     the hub. Pass the captive portal on split first.
+   device, as the hotel only sees the Pi. No popup: open
+   `http://neverssl.com`.
+4. **Networking**, VPN interfaces (one up at a time; turning one on turns
+   the other off, turning `wg-full` off falls back to split):
+   - **`wg-split`, "VPN: home only"** (default, autoconnects): only
+     `10.13.13.0/24` goes through the tunnel.
+   - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
+     goes only to the hub. Pass the captive portal on split first.
 
 Hotels that block UDP break WireGuard; browsing still works on split.
 
@@ -138,13 +140,14 @@ The root partition expands on first boot.
 
 1. Plug in the adapter and ethernet (any DHCP network), power on. The
    first boot resizes root and reboots.
-2. Copy the SOPS key so secrets decrypt, then rebuild:
+2. Copy the SOPS key so secrets decrypt (`<ip>`: the Pi's ethernet IP
+   from the DHCP leases, or `travel-router.local`), then deploy:
 
    ```bash
-   ssh root@travel-router.local "install -d -m 700 /root/.ssh"
-   scp ~/.ssh/<key> root@travel-router.local:/root/.ssh/id_ed25519
-   ssh root@travel-router.local \
-     "chmod 600 /root/.ssh/id_ed25519 && nixos-rebuild switch"
+   ssh root@<ip> "install -d -m 700 /root/.ssh"
+   scp ~/.ssh/<key> root@<ip>:/root/.ssh/id_ed25519
+   ssh root@<ip> "chmod 600 /root/.ssh/id_ed25519"
+   nixos-rebuild switch --flake .#travel-router --target-host root@<ip>
    ```
 
 The AP and tunnel need decrypted secrets, so the first boot is over
@@ -166,8 +169,10 @@ ssh root@172.31.250.1 "nmcli device; nmcli connection"
 
 ## Known limitations
 
-- `rtw_8821au` client mode has stall reports
+- `rtw88_8821au` client mode has stall reports
   ([lwfinger/rtw88#457][rtw88-stall]); soak-test before travelling.
+- No kill switch: if `wg-full` drops, traffic falls back to the hotel
+  uplink.
 - Cockpit's Wi-Fi dialog handles open and WPA-Personal networks, not
   WPA-Enterprise.
 - Eval warns that a wireless interface is used for both client and AP. It
