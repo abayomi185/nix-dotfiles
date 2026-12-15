@@ -56,6 +56,8 @@ Hotels that block UDP break WireGuard; browsing still works on split.
 
 Dropped hotel WiFi: NetworkManager keeps retrying saved networks and checks
 each uplink for internet (`nmcheck.gnome.org`), preferring one that has it.
+Each network sees a random MAC, stable per network so portals remember
+the Pi.
 
 ## Configuration knobs
 

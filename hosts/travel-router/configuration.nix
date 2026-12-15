@@ -174,9 +174,15 @@ in {
         uri = "http://nmcheck.gnome.org/check_network_status.txt";
         interval = 60;
       };
-      # Keep retrying saved networks (hotel WiFi drops) instead of giving up
-      # after 4 attempts.
-      connection."connection.autoconnect-retries" = 0;
+      connection = {
+        # Keep retrying saved networks (hotel WiFi drops) instead of giving
+        # up after 4 attempts.
+        "connection.autoconnect-retries" = 0;
+        # Random MAC per network, stable across reconnects so captive
+        # portals don't ask again after a drop.
+        "wifi.cloned-mac-address" = "stable";
+        "ethernet.cloned-mac-address" = "stable";
+      };
     };
   };
 
