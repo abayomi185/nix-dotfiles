@@ -362,9 +362,9 @@
       };
     };
 
-    # Raspberry Pi 4 wifi-repeater
+    # Raspberry Pi 4 travel router
     nixosConfigurations = {
-      wifi-repeater = import ./hosts/wifi-repeater/default.nix {
+      travel-router = import ./hosts/travel-router/default.nix {
         inherit inputs outputs;
       };
     };
