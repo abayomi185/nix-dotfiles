@@ -5,7 +5,7 @@
 #   hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard, 5 GHz AP) → devices
 #                                         └→ wg-split / wg-full → YHLD-VPSR1 hub
 #
-# NetworkManager owns the uplinks and tunnels; Cockpit (https://172.31.250.1:9090)
+# NetworkManager owns the uplinks and tunnels; Cockpit (https://travel-router:9090)
 # is the phone UI. hostapd + dnsmasq own the AP. See ./README.md.
 {
   config,
@@ -221,6 +221,8 @@ in {
         "6,${ap.address}" # DNS server
       ];
       cache-size = 1000;
+      # Friendly name for Cockpit: https://travel-router:9090
+      address = "/travel-router/${ap.address}";
     };
   };
 
@@ -266,6 +268,7 @@ in {
     enable = true;
     allowed-origins = [
       "https://${ap.address}:${toString config.services.cockpit.port}"
+      "https://travel-router:${toString config.services.cockpit.port}"
       "https://travel-router.local:${toString config.services.cockpit.port}"
     ];
   };
