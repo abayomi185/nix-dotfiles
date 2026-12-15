@@ -23,10 +23,11 @@ names. `br-main` and `br-iot` bridge VLAN 10 / 50 across both trunks
 box. Guest VLAN 20 is tagged on `lan1` and permits internet access only;
 configure the access point uplink to tag guest traffic with VLAN ID 20.
 
-Services: nftables (router firewall + WAN masquerade), Unbound (`:53`
-recursive) + Dnsmasq (`:53053` local zone + DHCP), avahi mDNS reflector
-(main↔infra↔IoT), chrony NTP, qemu-guest-agent, SSH (key-only, from
-`br-main` + `vlan-infra`).
+Services: nftables (router firewall + WAN masquerade), CAKE on `wan0`
+(caps this network at 300/45 Mbit to leave room on the shared house line;
+rates in `shaping.nix`), Unbound (`:53` recursive) + Dnsmasq (`:53053` local
+zone + DHCP), avahi mDNS reflector (main↔infra↔IoT), chrony NTP,
+qemu-guest-agent, SSH (key-only, from `br-main` + `vlan-infra`).
 
 The k3s cluster network (10.0.7.0/24) is a Proxmox-internal bridge the
 firewall does not route; only static DNS records point at it.

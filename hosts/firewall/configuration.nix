@@ -9,6 +9,7 @@
     ./disko-config.nix
     ./networking.nix
     ./nftables.nix
+    ./shaping.nix
     ./dns.nix
     ./blocky.nix
     ./dhcp.nix
