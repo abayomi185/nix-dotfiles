@@ -42,7 +42,7 @@ It is also the Mac's remote builder, aarch64-linux emulated (at idle
 priority, behind the guests):
 
 ```sh
-nix build .#nixosConfigurations.wifi-repeater.config.system.build.sdImage \
+nix build .#nixosConfigurations.travel-router.config.system.build.sdImage \
   --builders 'ssh-ng://root@yhld-serv1.internal.yomitosh.media x86_64-linux,aarch64-linux'
 ```
 
