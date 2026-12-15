@@ -2,10 +2,10 @@
 # profile for WireGuard.app; tunnels are toggled in the app.
 #
 # sops-nix renders the profile with this Mac's private key at activation.
-# Install or update it with:
-#   open ~/.config/sops-nix/secrets/rendered/wireguard.mobileconfig
-# then approve it in System Settings → General → Device Management.
-# The fixed PayloadIdentifier makes a reinstall replace the previous tunnels.
+# Install, update or restore it (WireGuard.app sometimes drops the tunnels)
+# with `wg-restore`, then approve it in System Settings → General → Device
+# Management. The fixed PayloadIdentifier makes a reinstall replace the
+# previous tunnels.
 #
 # Tunnels:
 #   home  split: tunnel subnet + home LANs
@@ -83,4 +83,5 @@ in {
   sops.secrets."wireguard/privateKey" = {};
   sops.templates."wireguard.mobileconfig".content =
     builtins.replaceStrings [privateKey] [config.sops.placeholder."wireguard/privateKey"] profile;
+  home.shellAliases.wg-restore = "open ${config.sops.templates."wireguard.mobileconfig".path}";
 }
