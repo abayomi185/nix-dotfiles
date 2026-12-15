@@ -3,14 +3,15 @@
 # Topology:
 #   hotel WiFi → wlan-up (AWUS036ACS) ┐
 #   hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard, 5 GHz AP) → devices
-#                                         └→ wg0 → YHLD-VPSR1 hub (split or full tunnel)
+#                                         └→ wg-split / wg-full → YHLD-VPSR1 hub
 #
-# NetworkManager owns the uplinks and wg0; Cockpit (https://172.31.250.1:9090)
+# NetworkManager owns the uplinks and tunnels; Cockpit (https://172.31.250.1:9090)
 # is the phone UI. hostapd + dnsmasq own the AP. See ./README.md.
 {
   config,
   inputs,
   lib,
+  pkgs,
   ...
 }: let
   wg = import ../shared/wireguard.nix {inherit inputs;};
@@ -22,10 +23,12 @@
     dhcpRange = "172.31.250.10,172.31.250.200,255.255.255.0,12h";
   };
 
-  # Two NM profiles on the same wg0, differing only in what goes through the
-  # tunnel. Activating one in Cockpit replaces the other.
+  # Two NM profiles differing only in what goes through the tunnel. Each gets
+  # its own interface so Cockpit shows both; they share a key and address, so
+  # the dispatcher script below keeps only one up.
   mkWireguard = {
     id,
+    interface,
     allowedIPs,
     autoconnect,
     extraIPv4 ? {},
@@ -33,7 +36,7 @@
     connection = {
       inherit id;
       type = "wireguard";
-      interface-name = "wg0";
+      interface-name = interface;
       autoconnect = lib.boolToString autoconnect;
     };
     wireguard.private-key = "$WG_PRIVATE_KEY";
@@ -67,19 +70,31 @@ in {
 
   # ── Radios ─────────────────────────────────────────────
   # Onboard CYW43455 (brcmfmac) is the AP; the AWUS036ACS (in-kernel
-  # rtw_8821au, mainline from 6.13) is the upstream client. rtw_8821au has
+  # rtw88_8821au, mainline from 6.13) is the upstream client. It has
   # open AP-mode bugs (lwfinger/rtw88#450) but works as a client, and its
   # external antenna helps with weak hotel WiFi.
-  boot.kernelModules = ["rtw_8821au"];
+  boot.kernelModules = ["rtw88_8821au"];
 
   # Pi 4 USB shares a 1200 mA budget; the adapter peaks at ~500 mA.
   hardware.raspberry-pi.config.all = {
     dt-overlays.disable-bt.enable = true;
     base-dt-params = {
-      "act_led_trigger" = {value = "none";};
-      "pwr_led_trigger" = {value = "none";};
-      "eth_led0" = {value = 4;};
-      "eth_led1" = {value = 4;};
+      "act_led_trigger" = {
+        enable = true;
+        value = "none";
+      };
+      "pwr_led_trigger" = {
+        enable = true;
+        value = "none";
+      };
+      "eth_led0" = {
+        enable = true;
+        value = 4;
+      };
+      "eth_led1" = {
+        enable = true;
+        value = 4;
+      };
     };
   };
 
@@ -92,7 +107,7 @@ in {
       linkConfig.Name = "wlan-ap";
     };
     "10-wlan-up" = {
-      matchConfig.Driver = "rtw_8821au";
+      matchConfig.Driver = "rtw88_8821au";
       linkConfig.Name = "wlan-up";
     };
   };
@@ -111,6 +126,7 @@ in {
         # Home subnets only; portals and browsing go straight out the uplink.
         vpn-split = mkWireguard {
           id = "VPN: home only";
+          interface = "wg-split";
           allowedIPs = "10.13.13.0/24;";
           autoconnect = true;
         };
@@ -118,6 +134,7 @@ in {
         # Negative dns-priority makes the hub the only resolver (no DNS leak).
         vpn-full = mkWireguard {
           id = "VPN: everything";
+          interface = "wg-full";
           allowedIPs = "0.0.0.0/0;";
           autoconnect = false;
           extraIPv4 = {
@@ -127,6 +144,21 @@ in {
         };
       };
     };
+    # One VPN at a time: bringing one up drops the other; dropping full falls
+    # back to split.
+    dispatcherScripts = [
+      {
+        source = pkgs.writeShellScript "vpn-exclusive" ''
+          nmcli=${pkgs.networkmanager}/bin/nmcli
+          active() { $nmcli -g NAME connection show --active | grep -qx "$1"; }
+          case "$1:$2" in
+            wg-full:up) $nmcli connection down "VPN: home only" || true ;;
+            wg-split:up) $nmcli connection down "VPN: everything" || true ;;
+            wg-full:down) active "VPN: home only" || $nmcli connection up "VPN: home only" ;;
+          esac
+        '';
+      }
+    ];
   };
 
   # ── AP: hostapd + dnsmasq ──────────────────────────────
@@ -140,6 +172,8 @@ in {
       # Non-DFS; brcmfmac AP fails on DFS channels.
       channel = 36;
       countryCode = "GB";
+      # Channel 36 pairs with 40 above it.
+      wifi4.capabilities = ["HT40+" "SHORT-GI-20" "SHORT-GI-40"];
       networks.wlan-ap = {
         ssid = "Airport";
         authentication = {
@@ -158,7 +192,8 @@ in {
     enable = true;
     settings = {
       interface = "wlan-ap";
-      bind-interfaces = true;
+      # wlan-ap can appear after dnsmasq starts.
+      bind-dynamic = true;
       domain-needed = true;
       bogus-priv = true;
       dhcp-range = ap.dhcpRange;
@@ -171,7 +206,7 @@ in {
   };
 
   # AP clients masquerade out whichever interface routes them: eth0,
-  # wlan-up or wg0.
+  # wlan-up or a wg-* tunnel.
   networking.nat = {
     enable = true;
     internalInterfaces = ["wlan-ap"];
@@ -184,12 +219,27 @@ in {
     enable = true;
     allowedTCPPorts = [22];
     interfaces.wlan-ap = {
-      allowedTCPPorts = [53 67 config.services.cockpit.port];
+      allowedTCPPorts = [53 config.services.cockpit.port];
       allowedUDPPorts = [53 67];
     };
+    # Clamp TCP MSS so HTTPS doesn't stall over the tunnel's smaller MTU.
+    extraCommands = ''
+      iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
+      iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    '';
+    extraStopCommands = ''
+      iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
+    '';
   };
 
-  services.avahi.enable = true;
+  # travel-router.local for Apple devices.
+  services.avahi = {
+    enable = true;
+    settings.publish = {
+      disable-publishing = false;
+      publish-addresses = true;
+    };
+  };
 
   # ── Cockpit (phone UI) ─────────────────────────────────
   # Networking page: pick upstream WiFi, toggle the VPN profiles.
