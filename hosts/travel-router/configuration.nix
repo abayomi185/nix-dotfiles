@@ -144,21 +144,40 @@ in {
         };
       };
     };
-    # One VPN at a time: bringing one up drops the other; dropping full falls
-    # back to split.
+    # One VPN at a time, plus the full-tunnel kill switch. Bringing up full
+    # drops split and blocks AP traffic from leaving any way but wg-full. The
+    # block stays if wg-full goes down; only bringing up split lifts it.
+    # A reboot comes back on split.
     dispatcherScripts = [
       {
         source = pkgs.writeShellScript "vpn-exclusive" ''
           nmcli=${pkgs.networkmanager}/bin/nmcli
-          active() { $nmcli -g NAME connection show --active | grep -qx "$1"; }
+          iptables=${pkgs.iptables}/bin/iptables
+          rule="FORWARD -i wlan-ap ! -o wg-full -j REJECT"
           case "$1:$2" in
-            wg-full:up) $nmcli connection down "VPN: home only" || true ;;
-            wg-split:up) $nmcli connection down "VPN: everything" || true ;;
-            wg-full:down) active "VPN: home only" || $nmcli connection up "VPN: home only" ;;
+            wg-full:up)
+              $iptables -C $rule 2>/dev/null || $iptables -I $rule
+              $nmcli connection down "VPN: home only" || true
+              ;;
+            wg-split:up)
+              $iptables -D $rule 2>/dev/null || true
+              $nmcli connection down "VPN: everything" || true
+              ;;
           esac
         '';
       }
     ];
+    settings = {
+      # Per-uplink portal/online checks; uplinks without internet lose
+      # their default route to ones that have it.
+      connectivity = {
+        uri = "http://nmcheck.gnome.org/check_network_status.txt";
+        interval = 60;
+      };
+      # Keep retrying saved networks (hotel WiFi drops) instead of giving up
+      # after 4 attempts.
+      connection."connection.autoconnect-retries" = 0;
+    };
   };
 
   # ── AP: hostapd + dnsmasq ──────────────────────────────
