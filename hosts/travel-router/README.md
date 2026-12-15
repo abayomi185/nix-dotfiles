@@ -43,13 +43,19 @@ and `wlan-up` don't swap between boots.
    device, as the hotel only sees the Pi. No popup: open
    `http://neverssl.com`.
 4. **Networking**, VPN interfaces (one up at a time; turning one on turns
-   the other off, turning `wg-full` off falls back to split):
+   the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
      `10.13.13.0/24` goes through the tunnel.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
-     goes only to the hub. Pass the captive portal on split first.
+     goes only to the hub. Kill switch: AP traffic can only leave via
+     `wg-full`, even if the tunnel drops or is turned off. Turn on
+     `wg-split` to lift it, e.g. to pass a captive portal, then switch back.
+     A reboot comes back on split.
 
 Hotels that block UDP break WireGuard; browsing still works on split.
+
+Dropped hotel WiFi: NetworkManager keeps retrying saved networks and checks
+each uplink for internet (`nmcheck.gnome.org`), preferring one that has it.
 
 ## Configuration knobs
 
@@ -171,8 +177,6 @@ ssh root@172.31.250.1 "nmcli device; nmcli connection"
 
 - `rtw88_8821au` client mode has stall reports
   ([lwfinger/rtw88#457][rtw88-stall]); soak-test before travelling.
-- No kill switch: if `wg-full` drops, traffic falls back to the hotel
-  uplink.
 - Cockpit's Wi-Fi dialog handles open and WPA-Personal networks, not
   WPA-Enterprise.
 - Eval warns that a wireless interface is used for both client and AP. It
