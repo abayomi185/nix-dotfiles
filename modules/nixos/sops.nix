@@ -2,6 +2,7 @@
 # first activation. Read the recipient with:
 #   ssh root@<host> age-keygen -y /var/lib/sops-nix/key.txt
 {
+  config,
   lib,
   pkgs,
   ...
@@ -17,6 +18,8 @@ in {
         ${pkgs.age}/bin/age-keygen -pq -o ${keyFile}
       fi
     '';
-    setupSecrets.deps = ["sopsAgePqKey"];
+    # sops-nix only defines setupSecrets once the host has secrets, so a new
+    # host can deploy first to generate its key, then get secrets.
+    setupSecrets = lib.mkIf (config.sops.secrets != {}) {deps = ["sopsAgePqKey"];};
   };
 }
