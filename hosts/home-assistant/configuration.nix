@@ -105,7 +105,12 @@ in {
     PasswordAuthentication = false;
     PermitRootLogin = "prohibit-password";
   };
-  users.users.root.openssh.authorizedKeys.keys = authorizedKeys;
+  users.users.root.openssh.authorizedKeys.keys =
+    authorizedKeys
+    ++ [
+      # yhld-serv1 auto-deploy (hosts/yhld-serv1/auto-deploy.nix), its host key.
+      "from=\"10.1.5.12\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFzBTg7XZTeE1RVL6jtch6OQodhZikpS5Awy2Ika70u7 yhld-serv1"
+    ];
 
   # ── Home Assistant ──────────────────────────────────────
   services.home-assistant = {
