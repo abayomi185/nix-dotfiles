@@ -39,13 +39,15 @@ The following permissions apply to new connections through the published ports.
 
 | Source | TCP host ports | UDP host ports |
 | --- | --- | --- |
+| Native (inform and STUN for adoption) | 8080 | 3478 |
 | Main | 11443 (container 443), 8443, 6789 | — |
 | Infra | 11443 (container 443), 8443, 8080 | 3478, 10001 |
 | Guest | 8843, 8880 | — |
 
 Other sources, direct container addresses and unlisted publications (including
 5671 and 28082) are denied. Local UDP discovery on Infra remains in input.
-Existing tracked sessions can continue until they expire.
+Denied forwarding to the bridge is logged with the `nft-podman-drop:` prefix
+at a limited rate. Existing tracked sessions can continue until they expire.
 
 UniFi is the only workload on `podman0`. The bridge can initiate DNS, NTP and
 HTTPS to the WAN. Review these permissions before adding another container.

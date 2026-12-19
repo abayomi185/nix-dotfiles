@@ -76,8 +76,9 @@
         chain unifi {
           iifname { "br-main", "vlan-infra" } tcp dport 443 ct original proto-dst 11443 accept
           iifname { "br-main", "vlan-infra" } tcp dport 8443 ct original proto-dst 8443 accept
-          iifname "vlan-infra" tcp dport 8080 ct original proto-dst 8080 accept
-          iifname "vlan-infra" udp dport 3478 ct original proto-dst 3478 accept
+          # Untagged devices learn the inform address via DHCP option 43.
+          iifname { "br-native", "vlan-infra" } tcp dport 8080 ct original proto-dst 8080 accept
+          iifname { "br-native", "vlan-infra" } udp dport 3478 ct original proto-dst 3478 accept
           iifname "vlan-infra" udp dport 10001 ct original proto-dst 10001 accept
           iifname "br-main" tcp dport 6789 ct original proto-dst 6789 accept
           iifname "vlan-guest" tcp dport 8843 ct original proto-dst 8843 accept
@@ -98,6 +99,8 @@
           # Restrict published services and block direct routing to containers
           # before the trusted LAN catch-all. Replies are handled above.
           oifname "podman0" ct status dnat jump unifi
+          # Rate-limit only the log. Excess packets must still be dropped.
+          oifname "podman0" limit rate 5/minute log prefix "nft-podman-drop: "
           oifname "podman0" counter drop
 
           # UniFi is the only container on this bridge. Permit DNS, time sync
