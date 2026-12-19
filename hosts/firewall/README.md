@@ -20,7 +20,7 @@ Logical L3 interfaces use role-based names: `br-*` for bridged networks and
 `vlan-*` for directly routed VLANs. Physical interfaces retain connector-based
 names. `br-main` and `br-iot` bridge VLAN 10 / 50 across both trunks
 (`sfp1` + `lan1`). `lan3` is an untagged `br-main` access port for the Windows
-box. Guest VLAN 20 is tagged on `lan1` and permits internet access only;
+box. Guest VLAN 20 is tagged on `lan1` and permits internet access plus the UniFi captive portal;
 configure the access point uplink to tag guest traffic with VLAN ID 20.
 
 Services: nftables (router firewall + WAN masquerade), CAKE on `wan0`
@@ -31,6 +31,25 @@ qemu-guest-agent, SSH (key-only, from `br-main` + `vlan-infra`).
 
 The k3s cluster network (10.0.7.0/24) is a Proxmox-internal bridge the
 firewall does not route; only static DNS records point at it.
+
+## UniFi forwarding
+
+Podman translates published ports before the router filters forwarded traffic.
+The following permissions apply to new connections through the published ports.
+
+| Source | TCP host ports | UDP host ports |
+| --- | --- | --- |
+| Main | 11443 (container 443), 8443, 6789 | — |
+| Infra | 11443 (container 443), 8443, 8080 | 3478, 10001 |
+| Guest | 8843, 8880 | — |
+
+Other sources, direct container addresses and unlisted publications (including
+5671 and 28082) are denied. Local UDP discovery on Infra remains in input.
+Existing tracked sessions can continue until they expire.
+
+UniFi is the only workload on `podman0`. The bridge can initiate DNS, NTP and
+HTTPS to the WAN. Review these permissions before adding another container.
+No new connections from the bridge to the internal VLANs are allowed.
 
 ## Deploy
 

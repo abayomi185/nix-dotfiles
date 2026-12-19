@@ -62,24 +62,26 @@
           # Prometheus, Grafana & Blocky web UIs (admin access only).
           iifname { "br-main", "vlan-infra" } tcp dport { 9090, 3000, 4000 } accept
 
-          # UniFi OS Server UI (admin access only).
-          iifname { "br-main", "vlan-infra" } tcp dport 11443 accept
-
-          # UniFi device adoption, provisioning, STUN, and discovery.
-          iifname "vlan-infra" tcp dport 8080 accept
-          iifname "vlan-infra" udp dport { 3478, 10001 } accept
-
-          # Direct UniFi Network UI/API and mobile speed test.
-          iifname { "br-main", "vlan-infra" } tcp dport 8443 accept
-          iifname "br-main" tcp dport 6789 accept
-
-          # Guest captive portal redirection.
-          iifname "vlan-guest" tcp dport { 8843, 8880 } accept
+          # Local discovery broadcasts can reach input without port translation.
+          iifname "vlan-infra" udp dport 10001 accept
 
           # WireGuard peer (VPS, 10.13.13.1) reaching firewall services.
           iifname "wg0" ip saddr 10.13.13.0/24 accept
 
           log prefix "nft-input-drop: " limit rate 5/minute counter drop
+        }
+
+        # Podman translates published ports before forward. Check both ends of
+        # each mapping so another publication cannot inherit these permissions.
+        chain unifi {
+          iifname { "br-main", "vlan-infra" } tcp dport 443 ct original proto-dst 11443 accept
+          iifname { "br-main", "vlan-infra" } tcp dport 8443 ct original proto-dst 8443 accept
+          iifname "vlan-infra" tcp dport 8080 ct original proto-dst 8080 accept
+          iifname "vlan-infra" udp dport 3478 ct original proto-dst 3478 accept
+          iifname "vlan-infra" udp dport 10001 ct original proto-dst 10001 accept
+          iifname "br-main" tcp dport 6789 ct original proto-dst 6789 accept
+          iifname "vlan-guest" tcp dport 8843 ct original proto-dst 8843 accept
+          iifname "vlan-guest" tcp dport 8880 ct original proto-dst 8880 accept
         }
 
         # ── Forward: routed traffic THROUGH the firewall ──────────────────
@@ -93,10 +95,20 @@
           iifname "wg0" tcp flags syn / syn,rst tcp option maxseg size set 1380
           oifname "wg0" tcp flags syn / syn,rst tcp option maxseg size set 1380
 
+          # Restrict published services and block direct routing to containers
+          # before the trusted LAN catch-all. Replies are handled above.
+          oifname "podman0" ct status dnat jump unifi
+          oifname "podman0" counter drop
+
+          # UniFi is the only container on this bridge. Permit DNS, time sync
+          # and HTTPS updates without granting access to internal networks.
+          iifname "podman0" oifname "wan0" udp dport { 53, 123 } accept
+          iifname "podman0" oifname "wan0" tcp dport { 53, 443 } accept
+
           # Trusted LANs: unrestricted egress (OPNsense "net -> any" rules).
           iifname { "br-native", "vlan-infra", "br-main" } accept
 
-          # Guests: internet only; no access to other LANs.
+          # Guests: internet and the published portal above only.
           iifname "vlan-guest" oifname "wan0" accept
 
           # IoT: internet only, plus same-segment hairpin; no lateral access to
