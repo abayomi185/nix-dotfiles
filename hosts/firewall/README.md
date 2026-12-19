@@ -89,3 +89,16 @@ Only one router runs at a time — they share the same physical NIC plumbing.
   the loopback forward is silently blocked.
 - **Cluster DNS**: `knodeN.cluster.*` → 10.0.7.4x (cluster net); bare
   `knodeN.*` → 10.1.5.7x (mgmt, via DHCP reservation).
+
+## UniFi after a firewall reload
+
+NixOS manages only `inet filter` and `ip nat`. Podman maintains `inet netavark`
+for the UniFi controller's published ports. A full ruleset flush removes those
+ports even when the container still appears healthy.
+
+On the first switch from the old configuration, NixOS also runs the previous
+deletion rules from `/run/nftables/deletions.nft`. These can flush all tables
+once more. After switching, check `nft list table inet netavark` on the router.
+If the UniFi forwarding rules are missing, run
+`podman network reload unifi-os-server` and check for TCP 8080 again.
+Verify that both the switch and AP report fresh timestamps in UniFi.

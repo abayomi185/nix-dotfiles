@@ -9,8 +9,11 @@
 
   networking.nftables = {
     enable = true;
-    ruleset = ''
-      table inet filter {
+    # Keep Podman's netavark table when reloading the router rules.
+    flushRuleset = false;
+    tables.filter = {
+      family = "inet";
+      content = ''
         # ── Reusable sets ─────────────────────────────────────────────────
         # LAN-facing L3 interfaces (the firewall's own service surface).
         set lan_ifaces {
@@ -114,15 +117,18 @@
         chain output {
           type filter hook output priority filter; policy accept;
         }
-      }
+      '';
+    };
 
-      # ── Source NAT: masquerade all egress out WAN ───────────────────────
-      table ip nat {
+    # Masquerade WAN egress.
+    tables.nat = {
+      family = "ip";
+      content = ''
         chain postrouting {
           type nat hook postrouting priority srcnat; policy accept;
           oifname "wan0" masquerade
         }
-      }
-    '';
+      '';
+    };
   };
 }
