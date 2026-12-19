@@ -4,16 +4,71 @@
 #   Clients → Unbound (port 53) → internal.yomitosh.media? → Dnsmasq:53053
 #                               → cluster/local zones?      → Unbound local-data
 #                               → everything else?          → Blocky:5354 → upstream
-{...}: {
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}: let
+  wg = import ../shared/wireguard.nix {inherit inputs;};
+  # A separate cache and upstream path keep even public CNAMEs from
+  # resolving through the private DHCP authority or cached LAN answers.
+  guestConfig = pkgs.writeText "unbound-guest.conf" ''
+    server:
+      interface: 10.1.20.1
+      ip-freebind: yes
+      access-control: 0.0.0.0/0 refuse
+      access-control: 10.1.20.0/24 allow
+      username: ""
+      chroot: ""
+      directory: "/"
+      pidfile: ""
+      use-syslog: no
+      hide-identity: yes
+      hide-version: yes
+      do-not-query-localhost: no
+      local-zone: "internal.yomitosh.media." always_nxdomain
+      local-zone: "local.yomitosh.media." always_nxdomain
+      local-zone: "10.in-addr.arpa." always_nxdomain
+      ${lib.concatMapStringsSep "\n" (net: "private-address: ${net}") config.services.unbound.settings.server.private-address}
+    forward-zone:
+      name: "."
+      forward-addr: 127.0.0.1@5354
+      forward-first: no
+  '';
+in {
+  systemd.services.unbound-guest = {
+    description = "Guest DNS via Blocky";
+    wantedBy = ["multi-user.target"];
+    after = ["unbound.service" "blocky.service"];
+    serviceConfig = {
+      DynamicUser = true;
+      AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
+      CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
+      ExecStart = "${config.services.unbound.package}/bin/unbound -d -p -c ${guestConfig}";
+      Restart = "on-failure";
+    };
+  };
+
   # ── Unbound: Recursive DNS resolver on port 53 ─────────────────────────
   services.unbound = {
     enable = true;
     settings = {
       server = {
-        interface = ["0.0.0.0" "::0"];
+        # Reserve the guest gateway for unbound-guest.
+        interface = [
+          "127.0.0.1"
+          "::0"
+          "10.1.1.1"
+          "10.1.5.1"
+          "10.1.10.1"
+          "10.1.50.1"
+          wg.peers.firewall.address
+        ];
         port = 53;
 
-        # Access control - allow all LAN subnets
+        # Guest sources must never use this resolver
         access-control = [
           "127.0.0.0/8 allow"
           "10.1.1.0/24 allow"
