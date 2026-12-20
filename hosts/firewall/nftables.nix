@@ -81,8 +81,6 @@
           iifname { "br-native", "vlan-infra" } udp dport 3478 ct original proto-dst 3478 accept
           iifname "vlan-infra" udp dport 10001 ct original proto-dst 10001 accept
           iifname "br-main" tcp dport 6789 ct original proto-dst 6789 accept
-          iifname "vlan-guest" tcp dport 8843 ct original proto-dst 8843 accept
-          iifname "vlan-guest" tcp dport 8880 ct original proto-dst 8880 accept
         }
 
         # ── Forward: routed traffic THROUGH the firewall ──────────────────
@@ -111,7 +109,7 @@
           # Trusted LANs: unrestricted egress (OPNsense "net -> any" rules).
           iifname { "br-native", "vlan-infra", "br-main" } accept
 
-          # Guests: internet and the published portal above only.
+          # Guests: internet only. No captive portal is in use.
           iifname "vlan-guest" oifname "wan0" accept
 
           # IoT: internet only, plus same-segment hairpin; no lateral access to

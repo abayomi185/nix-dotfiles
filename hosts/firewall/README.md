@@ -20,7 +20,7 @@ Logical L3 interfaces use role-based names: `br-*` for bridged networks and
 `vlan-*` for directly routed VLANs. Physical interfaces retain connector-based
 names. `br-main` and `br-iot` bridge VLAN 10 / 50 across both trunks
 (`sfp1` + `lan1`). `lan3` is an untagged `br-main` access port for the Windows
-box. Guest VLAN 20 is tagged on `lan1` and permits internet access plus the UniFi captive portal;
+box. Guest VLAN 20 is tagged on `lan1` and permits internet access only;
 configure the access point uplink to tag guest traffic with VLAN ID 20.
 
 Services: nftables (router firewall + WAN masquerade), CAKE on `wan0`
@@ -42,10 +42,9 @@ The following permissions apply to new connections through the published ports.
 | Native (inform and STUN for adoption) | 8080 | 3478 |
 | Main | 11443 (container 443), 8443, 6789 | — |
 | Infra | 11443 (container 443), 8443, 8080 | 3478, 10001 |
-| Guest | 8843, 8880 | — |
 
-Other sources, direct container addresses and unlisted publications (including
-5671 and 28082) are denied. Local UDP discovery on Infra remains in input.
+Guest and other unlisted sources, direct container addresses and unlisted publications (including
+5671, 28082 and the unused portal ports 8843 and 8880) are denied. Local UDP discovery on Infra remains in input.
 Denied forwarding to the bridge is logged with the `nft-podman-drop:` prefix
 at a limited rate. Existing tracked sessions can continue until they expire.
 
