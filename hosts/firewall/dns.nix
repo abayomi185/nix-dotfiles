@@ -1,7 +1,8 @@
 # DNS configuration: Unbound (recursive resolver) + Dnsmasq (local authority) + Blocky (ad blocking)
 #
 # Architecture:
-#   Clients → Unbound (port 53) → internal.yomitosh.media? → Dnsmasq:53053
+#   Guest → unbound-guest → Blocky only
+#   Other clients → Unbound (port 53) → internal.yomitosh.media? → Dnsmasq:53053
 #                               → cluster/local zones?      → Unbound local-data
 #                               → everything else?          → Blocky:5354 → upstream
 {
@@ -14,36 +15,51 @@
   wg = import ../shared/wireguard.nix {inherit inputs;};
   # A separate cache and upstream path keep even public CNAMEs from
   # resolving through the private DHCP authority or cached LAN answers.
-  guestConfig = pkgs.writeText "unbound-guest.conf" ''
-    server:
-      interface: 10.1.20.1
-      ip-freebind: yes
-      access-control: 0.0.0.0/0 refuse
-      access-control: 10.1.20.0/24 allow
-      username: ""
-      chroot: ""
-      directory: "/"
-      pidfile: ""
-      use-syslog: no
-      hide-identity: yes
-      hide-version: yes
-      do-not-query-localhost: no
-      local-zone: "internal.yomitosh.media." always_nxdomain
-      local-zone: "local.yomitosh.media." always_nxdomain
-      local-zone: "10.in-addr.arpa." always_nxdomain
-      ${lib.concatMapStringsSep "\n" (net: "private-address: ${net}") config.services.unbound.settings.server.private-address}
-    forward-zone:
-      name: "."
-      forward-addr: 127.0.0.1@5354
-      forward-first: no
-  '';
+  guestConfig = pkgs.writeTextFile {
+    name = "unbound-guest.conf";
+    checkPhase = ''
+      ${config.services.unbound.package}/bin/unbound-checkconf "$out"
+    '';
+    text = ''
+      server:
+        interface: 10.1.20.1
+        ip-freebind: yes
+        access-control: 0.0.0.0/0 refuse
+        access-control: 10.1.20.0/24 allow
+        username: ""
+        chroot: ""
+        directory: "/"
+        pidfile: ""
+        use-syslog: no
+        hide-identity: yes
+        hide-version: yes
+        do-not-query-localhost: no
+        local-zone: "internal.yomitosh.media." always_nxdomain
+        local-zone: "local.yomitosh.media." always_nxdomain
+        local-zone: "10.in-addr.arpa." always_nxdomain
+        ${lib.concatMapStringsSep "\n" (net: "private-address: ${net}") config.services.unbound.settings.server.private-address}
+      forward-zone:
+        name: "."
+        forward-addr: 127.0.0.1@5354
+        forward-first: no
+    '';
+  };
 in {
   systemd.services.unbound-guest = {
     description = "Guest DNS via Blocky";
     wantedBy = ["multi-user.target"];
-    after = ["unbound.service" "blocky.service"];
+    after = ["network.target" "unbound.service" "blocky.service"];
     serviceConfig = {
+      Type = "notify";
+      NotifyAccess = "main";
+      RestartSec = "5s";
       DynamicUser = true;
+      PrivateDevices = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      LockPersonality = true;
+      RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK"];
       AmbientCapabilities = ["CAP_NET_BIND_SERVICE"];
       CapabilityBoundingSet = ["CAP_NET_BIND_SERVICE"];
       ExecStart = "${config.services.unbound.package}/bin/unbound -d -p -c ${guestConfig}";
@@ -56,10 +72,10 @@ in {
     enable = true;
     settings = {
       server = {
-        # Reserve the guest gateway for unbound-guest.
+        # Keep the guest gateway separate. Add new trusted gateways here and to the ACL.
         interface = [
           "127.0.0.1"
-          "::0"
+          "::1"
           "10.1.1.1"
           "10.1.5.1"
           "10.1.10.1"

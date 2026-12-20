@@ -40,7 +40,12 @@
           # WAN: accept DHCP client replies only; everything else is dropped.
           iifname "wan0" udp sport 67 udp dport 68 accept
 
-          # DNS resolver (Unbound :53) for every LAN.
+          # Guests may only query their own resolver. Stop here before the
+          # general LAN allow rules, including for IPv6 and spoofed sources.
+          iifname "vlan-guest" ip saddr 10.1.20.0/24 ip daddr 10.1.20.1 meta l4proto { tcp, udp } th dport 53 accept
+          iifname "vlan-guest" meta l4proto { tcp, udp } th dport 53 counter drop
+
+          # DNS for the remaining LANs.
           iifname @lan_ifaces udp dport 53 accept
           iifname @lan_ifaces tcp dport 53 accept
 

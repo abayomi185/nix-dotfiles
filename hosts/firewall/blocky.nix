@@ -29,6 +29,8 @@ in {
         http = ["0.0.0.0:4000"];
       };
 
+      # Guests share this upstream. Keep private zones in the main Unbound
+      # instance so public aliases cannot reach internal records via Blocky.
       upstreams.groups.default = [
         # Cloudflare
         "1.1.1.1"

@@ -83,6 +83,9 @@ Only one router runs at a time — they share the same physical NIC plumbing.
 
 - **DHCP pools** are `.100–.250` per subnet. Static reservations are unchanged.
 - **SSH** is allowed from Main and Infra (not just Main) to avoid lockout.
+- **Guest DNS** uses a dedicated unbound-guest process at `10.1.20.1:53`.
+  It shares the public Blocky upstream, with a separate Unbound cache and no
+  access to private resolvers. Check `systemctl status unbound-guest` separately.
 - **DNS split**: Unbound on `:53` forwards `internal.yomitosh.media` and
   reverse zones to Dnsmasq on `127.0.0.1:53053`, which auto-registers DHCP
   hostnames. `do-not-query-localhost = false` must be set in Unbound, otherwise
