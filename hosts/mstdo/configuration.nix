@@ -20,6 +20,9 @@
 
     # Spotlight exclusions - See ../../modules/darwin/spotlight.nix
     outputs.darwinModules.spotlight
+
+    # aarch64-linux builder VM - See ../../modules/darwin/linux-builder.nix
+    outputs.darwinModules.linux-builder
   ];
 
   # Use a custom configuration.nix location.
