@@ -33,7 +33,7 @@ and `wlan-up` don't swap between boots.
 
 ## Use (phone)
 
-1. Join the `Airport` WiFi, open `https://travel-router:9090` (self-signed
+1. Join the `Airport-Travel` WiFi, open `https://travel-router:9090` (self-signed
    cert), log in as `yom`. Turn on administrative access to change
    networks.
 2. **Networking → Wi-Fi** (`wlan-up`): pick the hotel network.
@@ -64,7 +64,7 @@ the Pi.
 `hosts/travel-router/configuration.nix`:
 
 - **SSID / channel / country**: `services.hostapd.radios.wlan-ap`.
-  `"Airport"`, channel 36, `"GB"`. Keep to non-DFS channels (36–48).
+  `"Airport-Travel"`, channel 36, `"GB"`. Keep to non-DFS channels (36–48).
 - **AP subnet**: the `ap` binding at the top. Uncommon range so it doesn't
   clash with hotel networks.
 - **Split tunnel subnets**: `allowedIPs` of `vpn-split`. Add

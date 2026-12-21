@@ -200,7 +200,7 @@ in {
       # Channel 36 pairs with 40 above it.
       wifi4.capabilities = ["HT40+" "SHORT-GI-20" "SHORT-GI-40"];
       networks.wlan-ap = {
-        ssid = "Airport";
+        ssid = "Airport-Travel";
         authentication = {
           # brcmfmac AP does plain WPA2-PSK; SHA256/SAE need PMF it lacks.
           mode = "wpa2-sha1";
