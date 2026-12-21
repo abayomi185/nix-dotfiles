@@ -40,6 +40,22 @@
   # Deduplicate and optimize nix store
   nix.optimise.automatic = true;
 
+  # aarch64-linux builder VM (e.g. Pi SD images) at native speed.
+  nix.linux-builder = {
+    enable = true;
+    # Wiped on restart; the VM is scratch space.
+    ephemeral = true;
+    maxJobs = 8;
+    # Changing this needs a running builder: enable with defaults first.
+    config.virtualisation = {
+      cores = 8;
+      darwin-builder = {
+        memorySize = 16 * 1024;
+        diskSize = 80 * 1024;
+      };
+    };
+  };
+
   nix.settings = {
     # Enable flakes and new 'nix' command
     experimental-features = ["nix-command" "flakes"];
