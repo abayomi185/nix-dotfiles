@@ -304,7 +304,8 @@ in {
     age.sshKeyPaths = ["/root/.ssh/id_ed25519"];
     defaultSopsFile = ./secrets.enc.yaml;
     secrets = {
-      "hostapd/passphrase" = {};
+      # Restart hostapd so a new passphrase applies on deploy.
+      "hostapd/passphrase".restartUnits = ["hostapd.service"];
       "users/yom/hashedPassword".neededForUsers = true;
       "wireguard/privateKey" = {};
     };
