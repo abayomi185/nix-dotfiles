@@ -521,10 +521,10 @@
     "nix-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1797081411,
-        "narHash": "sha256-18pA/hxugj5r1DxHnJykeDxRAbhvb8kpwMpJ9tyE91s=",
+        "lastModified": 1797366569,
+        "narHash": "sha256-rV4VB5T47tc4BbxdhNYuNCOCd4H6KsKv+hyRCKERp8M=",
         "ref": "main",
-        "rev": "9fcfe0672b3c5d8fc1d91bf579596c539597e93a",
+        "rev": "5d8d9d49589f9f783f893e3fc831e3604bff2954",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/abayomi185/nix-secrets.git"
@@ -572,11 +572,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795964093,
-        "narHash": "sha256-Yc3iRl+3qGWlb3R6t43tX5ifHOpm/UuG38WBO1V2+2E=",
+        "lastModified": 1797284254,
+        "narHash": "sha256-lo/SuPAZv1zgGFZZTJNs5Kq1vcx/NIl75ITmesjDSGk=",
         "owner": "nvmd",
         "repo": "nixos-raspberrypi",
-        "rev": "82f80ecc62a8ada7b1e4b3f9f9de38e79b2b9523",
+        "rev": "1557a96ef107df7bf3ebd088eaeb32f8ca1430e6",
         "type": "github"
       },
       "original": {
