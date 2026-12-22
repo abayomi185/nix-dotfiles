@@ -85,7 +85,7 @@ The mount is `hard`, so writes stall rather than fail during a short NAS outage.
 A full disk or storage error can still interrupt recordings. Monitor NAS free
 space and service logs; automatic deletion is disabled.
 
-Allow the cameras' VLAN to reach the VM on UDP 8890, 8891 and 8894, and trusted
+Allow the cameras' VLAN to reach the VM on UDP 8890, 8891, 8894 and 8895, and trusted
 viewing clients on TCP 8554 and 8888, and UDP 8189 (WebRTC media). Traefik
 needs TCP 8889. The configuration currently permits MediaMTX requests
 from `10.1.10.0/24`, `10.1.5.0/24`, `10.0.7.0/24`, and localhost. Adjust
@@ -120,6 +120,17 @@ srt://RECORDER_IP:8890?streamid=publish:iphone17pro
 On iPhone, use an SRT app such as
 Larix Broadcaster in caller mode.
 
+`bench` is live only and never recorded, for letting agents watch a hardware
+project. Any one camera at a time can publish to it, Sony or iPhone, with no
+stream ID:
+
+```text
+srt://RECORDER_IP:8895   # bench
+```
+
+How agents read it is in the home-ops
+[video-recorder README](https://github.com/abayomi185/home-ops/blob/main/apps/production/media/video-recorder/README.md).
+
 This initial configuration uses unencrypted SRT and RTSP with network-based
 access control. The camera names are routing keys, not passwords. Any permitted LAN
 client can publish or view those paths. Keep the VM internal, with no
@@ -136,6 +147,7 @@ Browser previews are available while each camera is streaming:
 - `http://RECORDER_IP:8888/a7cr/`
 - `http://RECORDER_IP:8888/iphone13pro/`
 - `http://RECORDER_IP:8888/iphone17pro/`
+- `http://RECORDER_IP:8888/bench/`
 
 HLS preview has buffering delay. It is useful for checking framing and that a
 feed arrived, but does not by itself prove recordings are being written. H.265
