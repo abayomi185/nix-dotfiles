@@ -4,9 +4,14 @@
 
   sops.secrets.k3s_token = {};
 
+  # flannel runs over wg0. If wg0 is recreated, flannel recreates flannel.1 but not
+  # its routes to the other nodes, so k3s has to restart with the tunnel. A deploy
+  # stops wg-quick, then starts it: partOf covers the stop, wantedBy the start.
   systemd.services.k3s = {
     after = ["wg-quick-wg0.service"];
     wants = ["wg-quick-wg0.service"];
+    partOf = ["wg-quick-wg0.service"];
+    wantedBy = ["wg-quick-wg0.service"];
   };
 
   services.k3s = {
