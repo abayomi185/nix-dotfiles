@@ -10,6 +10,12 @@
   ...
 }: let
   wg = import ../shared/wireguard.nix {inherit inputs;};
+  peersConf = pkgs.writeText "wg0-peers.conf" (lib.concatMapStrings (peer: ''
+      [Peer]
+      PublicKey = ${peer.publicKey}
+      AllowedIPs = ${lib.concatStringsSep "," peer.allowedIPs}
+    '')
+    config.networking.wg-quick.interfaces.wg0.peers);
 in {
   sops.secrets."wireguard/privateKey" = {};
 
@@ -52,6 +58,25 @@ in {
   systemd.services.dnsmasq = {
     after = ["wg-quick-wg0.service"];
     wants = ["wg-quick-wg0.service"];
+  };
+
+  # Restarting wg-quick deletes wg0, and with it flannel.1 and the VPS's routes to
+  # every other node's pods. Any change to the unit (a new peer, a package bump)
+  # would do that on deploy, so sync the config into the live interface instead.
+  # Only the keys, port and peers are synced: after changing the address, MTU,
+  # hooks or a peer's extra allowedIPs (routes), restart wg-quick-wg0 by hand.
+  systemd.services.wg-quick-wg0 = {
+    reloadIfChanged = true;
+    # syncconf clears the private key if it's missing, so read it first: under
+    # `set -e` an unreadable key aborts here with the tunnel untouched.
+    reload = ''
+      key=$(cat ${config.sops.secrets."wireguard/privateKey".path})
+      [ -n "$key" ]
+      wg syncconf wg0 <(
+        printf '[Interface]\nPrivateKey = %s\nListenPort = %s\n' "$key" ${toString wg.hub.listenPort}
+        cat ${peersConf}
+      )
+    '';
   };
 
   networking.wg-quick.interfaces.wg0 = {
