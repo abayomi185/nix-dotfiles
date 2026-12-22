@@ -1,7 +1,11 @@
 # NAS on the host: NFS, SMB/Time Machine and FTP. It answers as
 # `network-share` (10.1.5.124, 10.0.7.202), the name k8s PVs, NFS mounts and
 # Time Machine clients use.
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   externalSubnet = "10.1.5.0/24";
   clusterSubnet = "10.0.7.0/24";
   vpsWireguardIp = "10.13.13.1";
@@ -42,6 +46,10 @@
     "recycle:maxsize" = "0";
     "vfs objects" = "recycle catia fruit streams_xattr";
   };
+  # The bin of every share that uses `recycle`.
+  recycleBins = lib.mapAttrsToList (_: share: "${share.path}/.recycle/sambayom") (
+    lib.filterAttrs (_: share: share ? "recycle:repository") config.services.samba.settings
+  );
 
   # Never serve the empty mountpoints on the boot disk if a data disk is missing.
   needsDataDisks.unitConfig.RequiresMountsFor = ["/mnt/mofp0" "/mnt/mospeed" "/mnt/mopower"];
@@ -96,7 +104,35 @@ in {
 
   systemd.services = {
     nfs-server = needsDataDisks;
-    samba-smbd = needsDataDisks;
+    samba-smbd =
+      needsDataDisks
+      // {
+        # Samba deletes for good, without a warning, when the user can't write
+        # to their recycle bin.
+        preStart =
+          lib.concatMapStrings (bin: ''
+            install -d -m 0755 -o root -g root ${lib.escapeShellArg (dirOf bin)}
+            install -d -m 0700 -o sambayom -g users ${lib.escapeShellArg bin}
+          '')
+          recycleBins;
+      };
+    # Moving a file into the bin sets its ctime, so that is when it was deleted.
+    samba-recycle-purge =
+      needsDataDisks
+      // {
+        description = "Empty files deleted over 120 days ago from the recycle bins";
+        startAt = "daily";
+        serviceConfig = {
+          Type = "oneshot";
+          User = "sambayom";
+        };
+        # One `find` per bin: without a path it would search from `/`.
+        script =
+          lib.concatMapStrings (bin: ''
+            find ${lib.escapeShellArg bin} -mindepth 1 -ctime +120 \( ! -type d -o -empty \) -delete
+          '')
+          recycleBins;
+      };
     vsftpd = needsDataDisks;
   };
 

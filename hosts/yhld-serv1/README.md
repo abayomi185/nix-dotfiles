@@ -20,7 +20,7 @@ Live since 2026-12-04, booting from the Kingston NVMe.
 | `storage-base.nix` | ZFS imports only named pools, ARC cap |
 | `guest-pool.nix` | imports `yhlp-gues1`, Incus pool on `yhlp-gues1/incus`, ZFS scrub |
 | `storage.nix` | data disks by UUID, btrfs scrub, smartd |
-| `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202 |
+| `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202; SMB deletes (except Time Machine) stay in `.recycle` for 120 days |
 | `nas-credentials.nix` | share passwords (sambayom, ftpyom) from nix-secrets |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
 | `instance-tools.nix` | `yhld-serv1.instances` option, `yhld-serv1-instances`, `yhld-serv1-import-disk` |
@@ -48,8 +48,9 @@ nix build .#nixosConfigurations.travel-router.config.system.build.sdImage \
 
 The VM test (`test.nix`, `.#checks.x86_64-linux.yhld-serv1`) runs the host
 modules with a test set of guests: bridge addresses, preseed on a ZFS pool,
-shares, `yhld-serv1-instances`, `yhld-serv1-import-disk` for a container and a
-VM disk, an NFS mount from a guest, `yhld-serv1-check`, reboots.
+shares, the SMB recycle bin, `yhld-serv1-instances`, `yhld-serv1-import-disk`
+for a container and a VM disk, an NFS mount from a guest, `yhld-serv1-check`,
+reboots.
 `nas-credentials.nix` is left out of it (no secrets in the test).
 
 ## Reinstall

@@ -207,6 +207,23 @@ in
           for unit in ["nfs-server", "samba-smbd", "vsftpd", "avahi-daemon"]:
               yhld_serv1.wait_for_unit(f"{unit}.service")
 
+      with subtest("a file deleted over SMB lands in the recycle bin"):
+          bin = "/mnt/mofp0/data/.recycle/sambayom"
+          yhld_serv1.succeed(
+              "printf 'test\\ntest\\n' | smbpasswd -s -a sambayom",
+              "chown sambayom:users /mnt/mofp0/data/NAS-YOM",
+              # A bin sambayom can't write to is repaired when smbd starts.
+              f"chown 1000:users {bin}/.. {bin} && chmod 700 {bin}/.. {bin}",
+              "systemctl restart samba-smbd.service",
+              "echo hello > /tmp/deleted",
+          )
+          smb = "smbclient //localhost/SharedData/ -U sambayom%test -D NAS-YOM -c"
+          yhld_serv1.wait_until_succeeds(f"{smb} 'put /tmp/deleted deleted'")
+          # The purge goes by when a file was deleted, not by its own age.
+          yhld_serv1.succeed("touch -d '200 days ago' /mnt/mofp0/data/NAS-YOM/deleted", f"{smb} 'del deleted'")
+          yhld_serv1.fail("test -e /mnt/mofp0/data/NAS-YOM/deleted")
+          yhld_serv1.succeed("systemctl start samba-recycle-purge.service", f"grep hello {bin}/NAS-YOM/deleted")
+
       with subtest("disk image import into a stopped VM"):
           zvol = "yhlp-gues1/incus/virtual-machines/vm.block"
           yhld_serv1.succeed("dd if=/dev/urandom of=/root/vm.raw bs=1M count=48")
