@@ -8,16 +8,20 @@
   authorizedKeys = import ../shared/authorized-keys.nix {inherit inputs;};
   recordingDir = "/srv/recordings";
   nasExport = "network-share.internal.yomitosh.media:/mnt/mofp0/data/NAS-YOM/VideoProjects";
-  sourcePaths = ["a7v" "a7cr" "iphone13pro" "iphone17pro"];
+  # Live only, never recorded: any camera pointed at a hardware project, for
+  # agents to watch.
+  livePath = "bench";
+  sourcePaths = ["a7v" "a7cr" "iphone13pro" "iphone17pro" livePath];
   trustedNetworks = ["10.1.10.0/24" "10.1.5.0/24" "10.0.7.0/24" "127.0.0.1" "::1"];
   # Sony Creators' App strips everything after a colon in the SRT URL, so
   # MediaMTX's `publish:<path>` stream ID can't be set. Each camera gets its own
   # port, and a relay forwards it to MediaMTX as MPEG-TS over localhost UDP.
   # A second SRT hop would add another fixed 120 ms delay; loopback needs no
-  # retransmission.
-  sonySrtRelays = {
+  # retransmission. The live path uses one too, so any camera can publish to it.
+  srtRelays = {
     a7v = 8891;
     a7cr = 8894;
+    ${livePath} = 8895;
   };
   relayUdpPort = port: port + 1000;
 in {
@@ -128,9 +132,10 @@ in {
         recordDeleteAfter = "0s";
       };
       paths = lib.genAttrs sourcePaths (path:
-        lib.optionalAttrs (sonySrtRelays ? ${path}) {
-          source = "udp+mpegts://127.0.0.1:${toString (relayUdpPort sonySrtRelays.${path})}";
-        });
+        lib.optionalAttrs (srtRelays ? ${path}) {
+          source = "udp+mpegts://127.0.0.1:${toString (relayUdpPort srtRelays.${path})}";
+        }
+        // lib.optionalAttrs (path == livePath) {record = false;});
     };
   };
 
@@ -163,12 +168,12 @@ in {
           RestartSec = "1s";
         };
       })
-    sonySrtRelays;
+    srtRelays;
 
   # MediaMTX also checks source networks for every publish/read request. Relay
   # ports bypass that (MediaMTX sees 127.0.0.1), so the VM must stay LAN-only.
   networking.firewall.allowedTCPPorts = [8554 8888 8889];
-  networking.firewall.allowedUDPPorts = [8189 8890] ++ lib.attrValues sonySrtRelays;
+  networking.firewall.allowedUDPPorts = [8189 8890] ++ lib.attrValues srtRelays;
   environment.systemPackages = with pkgs; [git];
   system.stateVersion = "26.05";
 }
