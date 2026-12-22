@@ -96,7 +96,15 @@ in {
 
   systemd.services = {
     nfs-server = needsDataDisks;
-    samba-smbd = needsDataDisks;
+    samba-smbd =
+      needsDataDisks
+      // {
+        # Samba deletes for good, without a warning, when the user can't write
+        # to their recycle bin.
+        preStart = lib.concatMapStrings (share: ''
+          install -d -m 0700 -o sambayom -g users ${share}/.recycle/sambayom
+        '') [sharedDataDir gamesDir jellyfinDir];
+      };
     vsftpd = needsDataDisks;
   };
 
