@@ -109,7 +109,12 @@ in {
       // {
         # Samba deletes for good, without a warning, when the user can't write
         # to their recycle bin.
-        preStart = "install -d -m 0700 -o sambayom -g users ${lib.escapeShellArgs recycleBins}";
+        preStart =
+          lib.concatMapStrings (bin: ''
+            install -d -m 0755 -o root -g root ${lib.escapeShellArg (dirOf bin)}
+            install -d -m 0700 -o sambayom -g users ${lib.escapeShellArg bin}
+          '')
+          recycleBins;
       };
     # Moving a file into the bin sets its ctime, so that is when it was deleted.
     samba-recycle-purge =
@@ -117,7 +122,16 @@ in {
       // {
         description = "Empty files deleted over 120 days ago from the recycle bins";
         startAt = "daily";
-        script = "find ${lib.escapeShellArgs recycleBins} -mindepth 1 -ctime +120 \\( ! -type d -o -empty \\) -delete";
+        serviceConfig = {
+          Type = "oneshot";
+          User = "sambayom";
+        };
+        # One `find` per bin: without a path it would search from `/`.
+        script =
+          lib.concatMapStrings (bin: ''
+            find ${lib.escapeShellArg bin} -mindepth 1 -ctime +120 \( ! -type d -o -empty \) -delete
+          '')
+          recycleBins;
       };
     vsftpd = needsDataDisks;
   };
