@@ -17,6 +17,7 @@
     outputs.homeManagerModules.apps.tree
 
     # Dev - See ../../modules/home-manager/dev/default.nix
+    outputs.homeManagerModules.dev.agent-skills
     outputs.homeManagerModules.dev.oh-my-pi
     outputs.homeManagerModules.dev.github
     outputs.homeManagerModules.dev.llama-cpp
