@@ -22,6 +22,8 @@ For pull requests:
     Rebase onto main before opening. Stale branches are wasteful
     Don't comment or respond to comments on PRs except if explicitly requested to.
 
+When I ask for reviews from other models, ask Astra, Fable and Neon.
+
 ---
 
 GitHub: Use `gh` CLI When searching, browsing, or navigating code on GitHub rather than websearch
