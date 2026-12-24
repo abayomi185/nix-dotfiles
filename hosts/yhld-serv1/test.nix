@@ -73,6 +73,7 @@ in
           512 # vdd: mospeed
           512 # vde: mopower
           512 # vdf: mocrucial
+          512 # vdg: pool `yhlp-bulk1`
         ];
         # Replaces the mounts by UUID of storage.nix.
         fileSystems = {
@@ -80,6 +81,16 @@ in
             device = "/dev/vdc";
             fsType = "btrfs";
             autoFormat = true;
+            options = ["nofail"];
+          };
+          "/mnt/mofp0/data" = {
+            device = "yhlp-bulk1/data";
+            fsType = "zfs";
+            options = ["nofail"];
+          };
+          "/mnt/yhlp-bulk1/timemachine" = {
+            device = "yhlp-bulk1/timemachine";
+            fsType = "zfs";
             options = ["nofail"];
           };
           "/mnt/mospeed" = {
@@ -187,6 +198,28 @@ in
       yhld_serv1.start()
       yhld_serv1.wait_for_unit("multi-user.target")
 
+      with subtest("without the HDD pool: k8s exports only, no SMB or FTP"):
+          check_host_network()
+          yhld_serv1.wait_for_unit("nfs-server.service")
+          yhld_serv1.succeed("showmount -e localhost | grep -F /mnt/mofp0/kubernetes/home-cluster/configs")
+          yhld_serv1.succeed("mkdir -p /tmp/nfs", "mount -t nfs 10.1.5.124:/mnt/mofp0/kubernetes/home-cluster/configs /tmp/nfs", "umount /tmp/nfs")
+          yhld_serv1.fail("timeout 60 mount -t nfs -o retry=0 10.1.5.124:/mnt/mofp0/data/NAS-YOM /tmp/nfs")
+          for unit in ["samba-smbd", "vsftpd"]:
+              yhld_serv1.fail(f"systemctl is-active {unit}.service")
+          yhld_serv1.succeed(
+              "zpool create -o ashift=12 -O mountpoint=none yhlp-bulk1 /dev/vdg",
+              "zfs create -o mountpoint=legacy yhlp-bulk1/data",
+              "zfs create -o mountpoint=legacy yhlp-bulk1/timemachine",
+              "mount -t zfs yhlp-bulk1/data /mnt/mofp0/data",
+              "mkdir /mnt/mofp0/data/NAS-YOM",
+          )
+          # Cut short, the first preseed leaves a broken storage pool behind.
+          yhld_serv1.wait_for_unit("incus-preseed.service")
+          yhld_serv1.shutdown()
+
+      yhld_serv1.start()
+      yhld_serv1.wait_for_unit("multi-user.target")
+
       with subtest("bridges hold every address before any guest exists"):
           check_host_network()
 
@@ -206,6 +239,7 @@ in
       with subtest("shares are up"):
           for unit in ["nfs-server", "samba-smbd", "vsftpd", "avahi-daemon"]:
               yhld_serv1.wait_for_unit(f"{unit}.service")
+          yhld_serv1.succeed("findmnt -no SOURCE /mnt/mofp0/data | grep -Fx yhlp-bulk1/data")
 
       with subtest("a file deleted over SMB lands in the recycle bin"):
           bin = "/mnt/mofp0/data/.recycle/sambayom"

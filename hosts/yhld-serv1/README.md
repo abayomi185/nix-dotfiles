@@ -19,7 +19,7 @@ Live since 2026-12-04, booting from the Kingston NVMe.
 | `disko-config.nix` | Kingston: ESP, ext4 root, ZFS pool `yhlp-gues1` |
 | `storage-base.nix` | ZFS imports only named pools, ARC cap |
 | `guest-pool.nix` | imports `yhlp-gues1`, Incus pool on `yhlp-gues1/incus`, ZFS scrub |
-| `storage.nix` | data disks by UUID, HDD pool `yhlp-bulk1` (JBOD), btrfs scrub, smartd |
+| `storage.nix` | data disks by UUID, HDD pool `yhlp-bulk1` (JBOD: NAS data, Time Machine), btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202; SMB deletes (except Time Machine) stay in `.recycle` for 120 days |
 | `nas-credentials.nix` | share passwords (sambayom, ftpyom) from nix-secrets |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |

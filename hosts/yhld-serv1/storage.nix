@@ -14,6 +14,17 @@
       fsType = "btrfs";
       options = ["noatime" "ssd" "discard" "space_cache=v2" "compress=zstd" "nofail"];
     };
+    # At its old path, which NFS clients and k8s PVs use.
+    "/mnt/mofp0/data" = {
+      device = "yhlp-bulk1/data";
+      fsType = "zfs";
+      options = ["nofail"];
+    };
+    "/mnt/yhlp-bulk1/timemachine" = {
+      device = "yhlp-bulk1/timemachine";
+      fsType = "zfs";
+      options = ["nofail"];
+    };
     "/mnt/mospeed" = {
       device = "/dev/disk/by-uuid/1cb8cc68-2bc6-475b-974a-16ed936b0ae2";
       fsType = "ext4";
@@ -34,7 +45,8 @@
   # ── HDD pool ────────────────────────────────────────────────────────────
   # RAIDZ2 on the eight SAS drives of the external JBOD, which has its own
   # power: switch it on before the host. Datasets mount themselves under
-  # /mnt/yhlp-bulk1.
+  # /mnt/yhlp-bulk1, except the shared ones below (`mountpoint=legacy`): as
+  # mount units, the shares can tell when they are missing.
   boot.zfs.extraPools = ["yhlp-bulk1"];
 
   # ── Maintenance ─────────────────────────────────────────────────────────
