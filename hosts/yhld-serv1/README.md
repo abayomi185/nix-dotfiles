@@ -74,6 +74,16 @@ Before the first boot:
 Firmware NVRAM is never written: put the new disk's `UEFI OS` entry first with
 `efibootmgr -o` (`yhld-serv1-check` shows which entry is which).
 
+## JBOD powered on after the host
+
+The host boots without the JBOD: the k8s NFS exports work, NAS-YOM, SMB and FTP
+stay down. Once its drives are up:
+
+```sh
+systemctl start /mnt/mofp0/data /mnt/yhlp-bulk1/timemachine samba-smbd vsftpd
+exportfs -f
+```
+
 ## Instances
 
 Incus preseed cannot declare instances, so they are applied by hand from

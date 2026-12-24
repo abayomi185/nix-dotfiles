@@ -106,7 +106,9 @@ in {
 
   systemd.services = {
     # k8s runs off the other exports, so NFS starts without the JBOD: NAS-YOM
-    # is only exported while its pool is mounted (`mountpoint=`).
+    # is only exported while its pool is mounted (`mountpoint=`). A JBOD lost
+    # at runtime is different: I/O on the pool hangs, and can tie up every nfsd
+    # thread, until it is back.
     nfs-server = needsDataDisks // {after = ["mnt-mofp0-data.mount"];};
     samba-smbd =
       needsBulkPool

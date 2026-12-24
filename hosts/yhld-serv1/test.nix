@@ -203,22 +203,26 @@ in
           yhld_serv1.wait_for_unit("nfs-server.service")
           yhld_serv1.succeed("showmount -e localhost | grep -F /mnt/mofp0/kubernetes/home-cluster/configs")
           yhld_serv1.succeed("mkdir -p /tmp/nfs", "mount -t nfs 10.1.5.124:/mnt/mofp0/kubernetes/home-cluster/configs /tmp/nfs", "umount /tmp/nfs")
-          yhld_serv1.fail("timeout 60 mount -t nfs -o retry=0 10.1.5.124:/mnt/mofp0/data/NAS-YOM /tmp/nfs")
+          for version in ["3", "4.2"]:
+              yhld_serv1.fail(f"timeout 60 mount -t nfs -o retry=0,vers={version} 10.1.5.124:/mnt/mofp0/data/NAS-YOM /tmp/nfs")
           for unit in ["samba-smbd", "vsftpd"]:
               yhld_serv1.fail(f"systemctl is-active {unit}.service")
+
+      with subtest("the HDD pool turns up after boot"):
           yhld_serv1.succeed(
               "zpool create -o ashift=12 -O mountpoint=none yhlp-bulk1 /dev/vdg",
               "zfs create -o mountpoint=legacy yhlp-bulk1/data",
               "zfs create -o mountpoint=legacy yhlp-bulk1/timemachine",
               "mount -t zfs yhlp-bulk1/data /mnt/mofp0/data",
               "mkdir /mnt/mofp0/data/NAS-YOM",
+              "umount /mnt/mofp0/data",
+              "zpool export yhlp-bulk1",
+              # README.md
+              "systemctl start /mnt/mofp0/data /mnt/yhlp-bulk1/timemachine samba-smbd vsftpd",
+              "exportfs -f",
+              "mount -t nfs 10.1.5.124:/mnt/mofp0/data/NAS-YOM /tmp/nfs",
+              "umount /tmp/nfs",
           )
-          # Cut short, the first preseed leaves a broken storage pool behind.
-          yhld_serv1.wait_for_unit("incus-preseed.service")
-          yhld_serv1.shutdown()
-
-      yhld_serv1.start()
-      yhld_serv1.wait_for_unit("multi-user.target")
 
       with subtest("bridges hold every address before any guest exists"):
           check_host_network()

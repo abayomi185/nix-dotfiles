@@ -14,7 +14,9 @@
       fsType = "btrfs";
       options = ["noatime" "ssd" "discard" "space_cache=v2" "compress=zstd" "nofail"];
     };
-    # At its old path, which NFS clients and k8s PVs use.
+    # At its old path, which NFS clients and k8s PVs use. The directory under
+    # it must be a plain one: a btrfs subvolume passes for a mounted
+    # filesystem, and NFS would serve it without the JBOD (shares.nix).
     "/mnt/mofp0/data" = {
       device = "yhlp-bulk1/data";
       fsType = "zfs";
