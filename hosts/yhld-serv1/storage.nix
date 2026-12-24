@@ -31,6 +31,12 @@
     };
   };
 
+  # ── HDD pool ────────────────────────────────────────────────────────────
+  # RAIDZ2 on the eight SAS drives of the external JBOD, which has its own
+  # power: switch it on before the host. Datasets mount themselves under
+  # /mnt/yhlp-bulk1.
+  boot.zfs.extraPools = ["yhlp-bulk1"];
+
   # ── Maintenance ─────────────────────────────────────────────────────────
   # Monthly. mofp0 has no redundancy (data profile `single`), so a scrub
   # only detects damage; it had never been scrubbed on Proxmox.
