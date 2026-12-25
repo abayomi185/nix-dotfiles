@@ -279,6 +279,9 @@ in {
     ];
   };
 
+  # First boot creates yom before the SOPS key exists; without this the
+  # password stays locked on later deploys.
+  users.mutableUsers = false;
   users.users.yom = {
     isNormalUser = true;
     extraGroups = ["wheel" "networkmanager"];
