@@ -45,9 +45,11 @@ and `wlan-up` don't swap between boots.
 4. **Networking**, VPN interfaces (one up at a time; turning one on turns
    the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
-     `10.13.13.0/24` and home (`10.1.0.0/16`) go through the tunnel. The home
-     firewall allows Infra, Main and IoT. `*.internal.yomitosh.media` and
-     `*.local.yomitosh.media` resolve through home DNS.
+     `10.13.13.0/24` and home's Infra, Main and IoT (`10.1.5.0/24`,
+     `10.1.10.0/24`, `10.1.50.0/24`) go through the tunnel.
+     `*.internal.yomitosh.media` and `*.local.yomitosh.media` resolve through
+     home DNS. If a hotel uses the same subnets and its login page or DNS
+     fails, turn `wg-split` off.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
      goes only to the hub. Kill switch: AP traffic can only leave via
      `wg-full`, even if the tunnel drops or is turned off. Turn on
@@ -69,8 +71,8 @@ the Pi.
   `"Airport-Travel"`, channel 36, `"GB"`. Keep to non-DFS channels (36–48).
 - **AP subnet**: the `ap` binding at the top. Uncommon range so it doesn't
   clash with hotel networks.
-- **Split tunnel subnets**: `allowedIPs` of `vpn-split`. The home firewall's
-  `wg_allowed_dst` decides what the tunnel can reach.
+- **Split tunnel subnets**: `allowedIPs` of `vpn-split`. Keep in step with the
+  home firewall's `wg_allowed_dst`.
 - **WireGuard peer**: `travel-router` (`10.13.13.20`) in nix-secrets
   `shared/wireguard.nix`; the hub picks it up on its next deploy.
 

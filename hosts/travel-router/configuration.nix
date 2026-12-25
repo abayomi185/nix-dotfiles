@@ -123,13 +123,16 @@ in {
     ensureProfiles = {
       environmentFiles = [config.sops.templates."nm-wireguard.env".path];
       profiles = {
-        # Home only; portals and browsing go straight out the uplink. A /16 so
-        # that on the home LAN the directly connected /24 still wins.
+        # Home only: the tunnel plus the subnets in the home firewall's
+        # wg_allowed_dst. Portals and browsing go straight out the uplink.
         vpn-split = mkWireguard {
           id = "VPN: home only";
           interface = "wg-split";
-          allowedIPs = "10.13.13.0/24;10.1.0.0/16;";
+          allowedIPs = "10.13.13.0/24;10.1.5.0/24;10.1.10.0/24;10.1.50.0/24;";
           autoconnect = true;
+          # Above ethernet (100) and WiFi (600), so the network the Pi is
+          # plugged into wins if a hotel, or home itself, uses these subnets.
+          extraIPv4.route-metric = "700";
         };
         # Everything via the hub. Pass any captive portal on split first.
         # Negative dns-priority makes the hub the only resolver (no DNS leak).
@@ -234,9 +237,9 @@ in {
       address = "/travel-router/${config.networking.fqdn}/${ap.address}";
       # address only answers A; keep the other lookups off the uplink's DNS.
       local = "/${config.networking.fqdn}/";
-      # Home names go to the home firewall over the tunnel; public DNS answers
+      # Home names go to the hub, which forwards them home; public DNS answers
       # them with a Cloudflare wildcard.
-      server = map (domain: "/${domain}/${wg.peers.firewall.address}") [
+      server = map (domain: "/${domain}/${wg.hub.address}") [
         "internal.yomitosh.media"
         "local.yomitosh.media"
       ];
