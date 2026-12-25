@@ -5,7 +5,7 @@
 #   hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard, 5 GHz AP) → devices
 #                                         └→ wg-split / wg-full → YHLD-VPSR1 hub
 #
-# NetworkManager owns the uplinks and tunnels; Cockpit (https://travel-router:9090)
+# NetworkManager owns the uplinks and tunnels; Cockpit (https://travel-router)
 # is the phone UI. hostapd + dnsmasq own the AP. See ./README.md.
 {
   config,
@@ -227,7 +227,7 @@ in {
         "6,${ap.address}" # DNS server
       ];
       cache-size = 1000;
-      # Friendly names for Cockpit: https://travel-router:9090. The Pi's own
+      # Friendly names for Cockpit: https://travel-router. The Pi's own
       # /etc/hosts maps both to 127.0.0.2, which would win over address.
       no-hosts = true;
       address = "/travel-router/${config.networking.fqdn}/${ap.address}";
@@ -250,7 +250,7 @@ in {
     enable = true;
     allowedTCPPorts = [22];
     interfaces.wlan-ap = {
-      allowedTCPPorts = [53 config.services.cockpit.port];
+      allowedTCPPorts = [53 80 config.services.cockpit.port];
       allowedUDPPorts = [53 67];
     };
     # Clamp TCP MSS so HTTPS doesn't stall over the tunnel's smaller MTU.
@@ -276,13 +276,17 @@ in {
   # Networking page: pick upstream WiFi, toggle the VPN profiles.
   services.cockpit = {
     enable = true;
+    port = 443;
     allowed-origins = [
-      "https://${ap.address}:${toString config.services.cockpit.port}"
-      "https://travel-router:${toString config.services.cockpit.port}"
-      "https://travel-router.local:${toString config.services.cockpit.port}"
-      "https://${config.networking.fqdn}:${toString config.services.cockpit.port}"
+      "https://${ap.address}"
+      "https://travel-router"
+      "https://travel-router.local"
+      "https://${config.networking.fqdn}"
     ];
   };
+  # Cockpit redirects plain HTTP to HTTPS. mkAfter: the module's list starts
+  # with a reset entry.
+  systemd.sockets.cockpit.listenStreams = lib.mkAfter ["80"];
 
   # First boot creates yom before the SOPS key exists; without this the
   # password stays locked on later deploys.
