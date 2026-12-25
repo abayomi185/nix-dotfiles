@@ -264,12 +264,16 @@ in {
       allowedUDPPorts = [53 67];
     };
     # Clamp TCP MSS so HTTPS doesn't stall over the tunnel's smaller MTU.
+    # Keep home DNS lookups off the uplink while both VPNs are down.
     extraCommands = ''
       iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
       iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+      iptables -D OUTPUT -d ${wg.hub.address} ! -o wg-+ -j REJECT 2>/dev/null || true
+      iptables -A OUTPUT -d ${wg.hub.address} ! -o wg-+ -j REJECT
     '';
     extraStopCommands = ''
       iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
+      iptables -D OUTPUT -d ${wg.hub.address} ! -o wg-+ -j REJECT 2>/dev/null || true
     '';
   };
 
