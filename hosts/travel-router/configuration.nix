@@ -227,8 +227,12 @@ in {
         "6,${ap.address}" # DNS server
       ];
       cache-size = 1000;
-      # Friendly name for Cockpit: https://travel-router:9090
-      address = "/travel-router/${ap.address}";
+      # Friendly names for Cockpit: https://travel-router:9090. The Pi's own
+      # /etc/hosts maps both to 127.0.0.2, which would win over address.
+      no-hosts = true;
+      address = "/travel-router/${config.networking.fqdn}/${ap.address}";
+      # address only answers A; keep the other lookups off the uplink's DNS.
+      local = "/${config.networking.fqdn}/";
     };
   };
 
@@ -276,6 +280,7 @@ in {
       "https://${ap.address}:${toString config.services.cockpit.port}"
       "https://travel-router:${toString config.services.cockpit.port}"
       "https://travel-router.local:${toString config.services.cockpit.port}"
+      "https://${config.networking.fqdn}:${toString config.services.cockpit.port}"
     ];
   };
 

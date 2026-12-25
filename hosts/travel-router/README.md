@@ -14,7 +14,7 @@ hotel ethernet → eth0 ────────────┴→ Pi (NAT) → 
 | --- | --- |
 | `wlan-up`, `eth0`, `wg-split`, `wg-full` | NetworkManager |
 | `wlan-ap` (AP, `172.31.250.0/24`) | hostapd + dnsmasq |
-| UI | Cockpit, `https://travel-router:9090` (or `https://172.31.250.1:9090`) |
+| UI | Cockpit, `https://travel-router:9090` (or `https://travel-router.internal.yomitosh.media:9090`, `https://172.31.250.1:9090`) |
 
 ## Hardware
 
