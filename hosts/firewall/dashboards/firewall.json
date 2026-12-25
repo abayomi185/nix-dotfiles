@@ -819,22 +819,22 @@
       },
       "targets": [
         {
-          "expr": "node_netstat_TcpExt_ListenDrops",
+          "expr": "node_netstat_TcpExt_ListenDrops{job=\"firewall-node\"}",
           "legendFormat": "TCP listen drops",
           "refId": "A"
         },
         {
-          "expr": "node_netstat_TcpExt_ListenOverflows",
+          "expr": "node_netstat_TcpExt_ListenOverflows{job=\"firewall-node\"}",
           "legendFormat": "TCP listen overflows",
           "refId": "B"
         },
         {
-          "expr": "node_netstat_TcpExt_TCPSynRetrans",
+          "expr": "node_netstat_TcpExt_TCPSynRetrans{job=\"firewall-node\"}",
           "legendFormat": "TCP SYN retrans",
           "refId": "C"
         },
         {
-          "expr": "node_netstat_TcpExt_TCPTimeouts",
+          "expr": "node_netstat_TcpExt_TCPTimeouts{job=\"firewall-node\"}",
           "legendFormat": "TCP timeouts",
           "refId": "D"
         }
@@ -968,7 +968,7 @@
       },
       "targets": [
         {
-          "expr": "(node_nf_conntrack_entries / node_nf_conntrack_entries_limit) * 100",
+          "expr": "(node_nf_conntrack_entries{job=\"firewall-node\"} / node_nf_conntrack_entries_limit{job=\"firewall-node\"}) * 100",
           "refId": "A"
         }
       ],
@@ -1053,7 +1053,7 @@
       },
       "targets": [
         {
-          "expr": "rate(node_netstat_Tcp_RetransSegs[1m])",
+          "expr": "rate(node_netstat_Tcp_RetransSegs{job=\"firewall-node\"}[1m])",
           "legendFormat": "TCP retransmissions/s",
           "refId": "A"
         }
@@ -1143,7 +1143,7 @@
       },
       "targets": [
         {
-          "expr": "node_netstat_Udp_NoPorts",
+          "expr": "node_netstat_Udp_NoPorts{job=\"firewall-node\"}",
           "legendFormat": "no-port drops",
           "refId": "A"
         }

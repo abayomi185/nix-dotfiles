@@ -63,6 +63,14 @@ each uplink for internet (`nmcheck.gnome.org`), preferring one that has it.
 Each network sees a random MAC, stable per network so portals remember
 the Pi.
 
+## History
+
+Cockpit shows live metrics only (its history needs PCP, which nixpkgs doesn't
+package). The home firewall's Prometheus scrapes the Pi every minute over the
+VPN and keeps 90 days: Grafana, dashboard "Travel router",
+`http://firewall.internal.yomitosh.media:3000`. Gaps mean the Pi was off or its
+VPN was down.
+
 ## Configuration knobs
 
 `hosts/travel-router/configuration.nix`:
