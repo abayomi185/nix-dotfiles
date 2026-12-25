@@ -263,6 +263,9 @@ in {
       allowedTCPPorts = [53 80 config.services.cockpit.port];
       allowedUDPPorts = [53 67];
     };
+    # node_exporter
+    interfaces.wg-split.allowedTCPPorts = [config.services.prometheus.exporters.node.port];
+    interfaces.wg-full.allowedTCPPorts = [config.services.prometheus.exporters.node.port];
     # Clamp TCP MSS so HTTPS doesn't stall over the tunnel's smaller MTU.
     # Keep home DNS lookups off the uplink while both VPNs are down. Deliberately
     # not in extraStopCommands: a reload runs those first, which would briefly
@@ -305,9 +308,6 @@ in {
   # ── Metrics ────────────────────────────────────────────
   # Scraped by the home firewall's Prometheus, over the VPN only.
   services.prometheus.exporters.node.enable = true;
-  networking.firewall.interfaces = lib.genAttrs ["wg-split" "wg-full"] (_: {
-    allowedTCPPorts = [config.services.prometheus.exporters.node.port];
-  });
 
   # First boot creates yomi before the SOPS key exists; without this the
   # password stays locked on later deploys.
