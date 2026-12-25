@@ -304,11 +304,10 @@ in {
 
   # ── Metrics ────────────────────────────────────────────
   # Scraped by the home firewall's Prometheus, over the VPN only.
-  services.prometheus.exporters.node = {
-    enable = true;
-    openFirewall = true;
-    firewallFilter = "-i wg-+ -p tcp -m tcp --dport 9100";
-  };
+  services.prometheus.exporters.node.enable = true;
+  networking.firewall.interfaces = lib.genAttrs ["wg-split" "wg-full"] (_: {
+    allowedTCPPorts = [config.services.prometheus.exporters.node.port];
+  });
 
   # First boot creates yomi before the SOPS key exists; without this the
   # password stays locked on later deploys.

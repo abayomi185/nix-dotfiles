@@ -84,7 +84,7 @@ in {
       }
     ];
 
-    # 90 days of data at ~15 s scrape interval = ~200 MiB for these targets.
+    # 90 days of the firewall's own targets at ~15 s is ~200 MiB.
     retentionTime = "90d";
   };
 

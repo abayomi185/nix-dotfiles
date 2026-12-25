@@ -51,7 +51,16 @@
                 }
               }
             }
-          ]
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
         },
         "overrides": []
       },
@@ -59,7 +68,9 @@
         {
           "expr": "up{job=\"travel-router-node\"}",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ]
     },
@@ -79,7 +90,16 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
         },
         "overrides": []
       },
@@ -87,7 +107,9 @@
         {
           "expr": "node_time_seconds{job=\"travel-router-node\"} - node_boot_time_seconds{job=\"travel-router-node\"}",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ]
     },
@@ -115,7 +137,9 @@
         {
           "expr": "max(node_thermal_zone_temp{job=\"travel-router-node\"})",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ]
     },
@@ -143,7 +167,9 @@
         {
           "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"travel-router-node\",mountpoint=\"/\"} / node_filesystem_size_bytes{job=\"travel-router-node\",mountpoint=\"/\"})",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ]
     },
