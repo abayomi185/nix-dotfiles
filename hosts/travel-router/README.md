@@ -46,8 +46,8 @@ and `wlan-up` don't swap between boots.
    the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
      `10.13.13.0/24` and home (`10.1.0.0/16`) go through the tunnel. The home
-     firewall allows Infra, Main and IoT. Use IPs: home DNS names don't
-     resolve on split.
+     firewall allows Infra, Main and IoT. `*.internal.yomitosh.media` and
+     `*.local.yomitosh.media` resolve through home DNS.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
      goes only to the hub. Kill switch: AP traffic can only leave via
      `wg-full`, even if the tunnel drops or is turned off. Turn on

@@ -234,6 +234,12 @@ in {
       address = "/travel-router/${config.networking.fqdn}/${ap.address}";
       # address only answers A; keep the other lookups off the uplink's DNS.
       local = "/${config.networking.fqdn}/";
+      # Home names go to the home firewall over the tunnel; public DNS answers
+      # them with a Cloudflare wildcard.
+      server = map (domain: "/${domain}/${wg.peers.firewall.address}") [
+        "internal.yomitosh.media"
+        "local.yomitosh.media"
+      ];
     };
   };
 
