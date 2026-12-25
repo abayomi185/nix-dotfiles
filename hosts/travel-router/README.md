@@ -34,7 +34,7 @@ and `wlan-up` don't swap between boots.
 ## Use (phone)
 
 1. Join the `Airport-Travel` WiFi, open `https://travel-router` (self-signed
-   cert), log in as `yom`. Turn on administrative access to change
+   cert), log in as `yomi`. Turn on administrative access to change
    networks.
 2. **Networking → Wi-Fi** (`wlan-up`): pick the hotel network.
    Ethernet is picked up automatically.
@@ -79,7 +79,7 @@ the Pi.
 | Key | Use |
 | --- | --- |
 | `hostapd/passphrase` | AP WPA2 passphrase |
-| `users/yom/hashedPassword` | Cockpit login (`mkpasswd -m yescrypt`); plaintext in nix-secrets `shared/travel-router.enc.yaml` |
+| `users/yomi/hashedPassword` | Cockpit login (`mkpasswd -m yescrypt`); plaintext in nix-secrets `shared/travel-router.enc.yaml` |
 | `wireguard/privateKey` | tunnel key; public key in nix-secrets |
 
 ## Build

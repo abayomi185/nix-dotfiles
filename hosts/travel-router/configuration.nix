@@ -288,13 +288,13 @@ in {
   # with a reset entry.
   systemd.sockets.cockpit.listenStreams = lib.mkAfter ["80"];
 
-  # First boot creates yom before the SOPS key exists; without this the
+  # First boot creates yomi before the SOPS key exists; without this the
   # password stays locked on later deploys.
   users.mutableUsers = false;
-  users.users.yom = {
+  users.users.yomi = {
     isNormalUser = true;
     extraGroups = ["wheel" "networkmanager"];
-    hashedPasswordFile = config.sops.secrets."users/yom/hashedPassword".path;
+    hashedPasswordFile = config.sops.secrets."users/yomi/hashedPassword".path;
     openssh.authorizedKeys.keys = import ../shared/authorized-keys.nix {inherit inputs;};
   };
 
@@ -318,7 +318,7 @@ in {
     secrets = {
       # Restart hostapd so a new passphrase applies on deploy.
       "hostapd/passphrase".restartUnits = ["hostapd.service"];
-      "users/yom/hashedPassword".neededForUsers = true;
+      "users/yomi/hashedPassword".neededForUsers = true;
       "wireguard/privateKey" = {};
     };
     templates."nm-wireguard.env".content = ''
