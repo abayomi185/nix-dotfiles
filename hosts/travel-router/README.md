@@ -79,7 +79,7 @@ the Pi.
 | Key | Use |
 | --- | --- |
 | `hostapd/passphrase` | AP WPA2 passphrase |
-| `users/yom/hashedPassword` | Cockpit login (`mkpasswd -m yescrypt`) |
+| `users/yom/hashedPassword` | Cockpit login (`mkpasswd -m yescrypt`); plaintext in nix-secrets `shared/travel-router.enc.yaml` |
 | `wireguard/privateKey` | tunnel key; public key in nix-secrets |
 
 ## Build
