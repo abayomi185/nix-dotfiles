@@ -45,8 +45,9 @@ and `wlan-up` don't swap between boots.
 4. **Networking**, VPN interfaces (one up at a time; turning one on turns
    the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
-     `10.13.13.0/24` and `10.1.5.124` (network-share, for camera FTP) go
-     through the tunnel.
+     `10.13.13.0/24` and home (`10.1.0.0/16`) go through the tunnel. The home
+     firewall allows Infra, Main and IoT. Use IPs: home DNS names don't
+     resolve on split.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
      goes only to the hub. Kill switch: AP traffic can only leave via
      `wg-full`, even if the tunnel drops or is turned off. Turn on
@@ -68,9 +69,8 @@ the Pi.
   `"Airport-Travel"`, channel 36, `"GB"`. Keep to non-DFS channels (36–48).
 - **AP subnet**: the `ap` binding at the top. Uncommon range so it doesn't
   clash with hotel networks.
-- **Split tunnel subnets**: `allowedIPs` of `vpn-split`. Add
-  more home subnets (e.g. Main `10.1.10.0/24`) here; the home firewall
-  forwards tunnel traffic to Infra, Main and IoT.
+- **Split tunnel subnets**: `allowedIPs` of `vpn-split`. The home firewall's
+  `wg_allowed_dst` decides what the tunnel can reach.
 - **WireGuard peer**: `travel-router` (`10.13.13.20`) in nix-secrets
   `shared/wireguard.nix`; the hub picks it up on its next deploy.
 

@@ -123,12 +123,12 @@ in {
     ensureProfiles = {
       environmentFiles = [config.sops.templates."nm-wireguard.env".path];
       profiles = {
-        # Tunnel subnet and network-share (camera FTP) only; portals and
-        # browsing go straight out the uplink.
+        # Home only; portals and browsing go straight out the uplink. A /16 so
+        # that on the home LAN the directly connected /24 still wins.
         vpn-split = mkWireguard {
           id = "VPN: home only";
           interface = "wg-split";
-          allowedIPs = "10.13.13.0/24;10.1.5.124/32;";
+          allowedIPs = "10.13.13.0/24;10.1.0.0/16;";
           autoconnect = true;
         };
         # Everything via the hub. Pass any captive portal on split first.
