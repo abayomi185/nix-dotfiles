@@ -231,6 +231,8 @@ in {
       # /etc/hosts maps both to 127.0.0.2, which would win over address.
       no-hosts = true;
       address = "/travel-router/${config.networking.fqdn}/${ap.address}";
+      # address only answers A; keep the other lookups off the uplink's DNS.
+      local = "/${config.networking.fqdn}/";
     };
   };
 
