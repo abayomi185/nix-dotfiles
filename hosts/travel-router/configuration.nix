@@ -123,11 +123,12 @@ in {
     ensureProfiles = {
       environmentFiles = [config.sops.templates."nm-wireguard.env".path];
       profiles = {
-        # Home subnets only; portals and browsing go straight out the uplink.
+        # Home subnets only (tunnel + Infra, where network-share FTP lives);
+        # portals and browsing go straight out the uplink.
         vpn-split = mkWireguard {
           id = "VPN: home only";
           interface = "wg-split";
-          allowedIPs = "10.13.13.0/24;";
+          allowedIPs = "10.13.13.0/24;10.1.5.0/24;";
           autoconnect = true;
         };
         # Everything via the hub. Pass any captive portal on split first.
