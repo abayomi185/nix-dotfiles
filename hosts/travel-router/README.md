@@ -14,7 +14,7 @@ hotel ethernet → eth0 ────────────┴→ Pi (NAT) → 
 | --- | --- |
 | `wlan-up`, `eth0`, `wg-split`, `wg-full` | NetworkManager |
 | `wlan-ap` (AP, `172.31.250.0/24`) | hostapd + dnsmasq |
-| UI | Cockpit, `https://travel-router:9090` (or `https://172.31.250.1:9090`) |
+| UI | Cockpit, `https://travel-router:9090` (or `https://travel-router.internal.yomitosh.media:9090`, `https://172.31.250.1:9090`) |
 
 ## Hardware
 
@@ -181,9 +181,6 @@ ssh root@172.31.250.1 "nmcli device; nmcli connection"
   ([lwfinger/rtw88#457][rtw88-stall]); soak-test before travelling.
 - Cockpit's Wi-Fi dialog handles open and WPA-Personal networks, not
   WPA-Enterprise.
-- `travel-router.internal.yomitosh.media` also resolves on the AP, but
-  browsers that have visited `yomitosh.media` refuse Cockpit's self-signed
-  cert on it (HSTS covers subdomains). Use `https://travel-router:9090`.
 - Eval warns that a wireless interface is used for both client and AP. It
   is a false positive: NetworkManager drives `wpa_supplicant` over D-Bus
   and leaves `wlan-ap` unmanaged.
