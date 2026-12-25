@@ -45,8 +45,8 @@ and `wlan-up` don't swap between boots.
 4. **Networking**, VPN interfaces (one up at a time; turning one on turns
    the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
-     `10.13.13.0/24` and Infra `10.1.5.0/24` (network-share, FTP) go through
-     the tunnel.
+     `10.13.13.0/24` and `10.1.5.124` (network-share, for camera FTP) go
+     through the tunnel.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
      goes only to the hub. Kill switch: AP traffic can only leave via
      `wg-full`, even if the tunnel drops or is turned off. Turn on
