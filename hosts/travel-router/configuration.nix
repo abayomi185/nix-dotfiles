@@ -302,6 +302,14 @@ in {
   # with a reset entry.
   systemd.sockets.cockpit.listenStreams = lib.mkAfter ["80"];
 
+  # ── Metrics ────────────────────────────────────────────
+  # Scraped by the home firewall's Prometheus, over the VPN only.
+  services.prometheus.exporters.node = {
+    enable = true;
+    openFirewall = true;
+    firewallFilter = "-i wg-+ -p tcp -m tcp --dport 9100";
+  };
+
   # First boot creates yomi before the SOPS key exists; without this the
   # password stays locked on later deploys.
   users.mutableUsers = false;
