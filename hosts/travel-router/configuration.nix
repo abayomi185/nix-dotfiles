@@ -264,8 +264,9 @@ in {
       allowedUDPPorts = [53 67];
     };
     # Clamp TCP MSS so HTTPS doesn't stall over the tunnel's smaller MTU.
-    # Keep home DNS lookups off the uplink while both VPNs are down; not removed
-    # on stop, so a firewall reload leaves no gap.
+    # Keep home DNS lookups off the uplink while both VPNs are down. Deliberately
+    # not in extraStopCommands: a reload runs those first, which would briefly
+    # remove the rule.
     extraCommands = ''
       iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
       iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
