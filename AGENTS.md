@@ -55,7 +55,8 @@ nix shell nixpkgs#nixos-rebuild -c nixos-rebuild switch \
 # Rebuild NixOS system locally (run on the target host)
  nixos-rebuild switch --flake .#<hostname>
  # Hostnames: firewall, vps-arm64, knode1, knode2, knode3,
- #            yhld-serv1, sonamesh, video-recorder
+ #            yhld-serv1, sonamesh, video-recorder,
+ #            agent-host
 
 # Rebuild home-manager standalone config
 home-manager switch --flake .#yomi@A-MacBook-Pro-eth
