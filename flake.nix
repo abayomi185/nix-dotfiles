@@ -190,6 +190,8 @@
         '');
       };
     in {
+      proxmox = tofuStack "proxmox" (p: [p.bpg_proxmox]);
+
       # NOTE: pinned ahead of nixpkgs (0.59) for unifi_device_port and port
       # override fixes; switch back to p.ubiquiti-community_unifi once >= 0.65.
       unifi = tofuStack "unifi" (p: [
