@@ -2,6 +2,7 @@ return {
   -- NOTE: neo-tree
   {
     "nvim-neo-tree/neo-tree.nvim",
+    version = "3.41.0", -- NOTE: 3.42.0 breaks for files outside cwd (neo-tree issue 2121)
     opts = function(_, opts)
       opts.window = {
         position = "right",
