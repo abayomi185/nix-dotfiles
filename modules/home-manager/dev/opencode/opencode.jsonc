@@ -1,7 +1,4 @@
 {
-  "plugin": [
-    "oh-my-opencode@latest"
-  ],
   "$schema": "https://opencode.ai/config.json",
   "server": {
     "hostname": "127.0.0.1",
@@ -17,9 +14,5 @@
       ]
     }
   },
-  // To disable oh-my-opencode
-  // "omo_agent": {
-  //   "disabled": true
-  // },
   "provider": {},
 }

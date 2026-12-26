@@ -8,7 +8,6 @@
     extendedShellAliases = {
       update = "sudo darwin-rebuild switch";
       gt = "cd $(fd -t d -H . ~ | fzf)";
-      opencode = "npx -y opencode-ai@latest";
     };
 
     # zshrc equivalent
@@ -49,8 +48,6 @@
       alias txt="echo 'Hello, world!'"
 
       alias python=python3
-
-      alias opencode="bunx opencode-ai@latest --port 0"
     '';
 
     # zprofile equivalent

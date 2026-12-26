@@ -1,7 +1,7 @@
 # travel-router
 
 Raspberry Pi 4B running NixOS as a portable travel router, GL.iNet style.
-It joins hotel/cafe WiFi (or ethernet), runs its own 5 GHz AP, NATs AP
+It joins hotel/cafe WiFi (or ethernet), runs its own 2.4 GHz AP, NATs AP
 clients out the uplink, and can tunnel them to the YHLD-VPSR1 WireGuard hub.
 
 ```
@@ -14,7 +14,7 @@ hotel ethernet → eth0 ────────────┴→ Pi (NAT) → 
 | --- | --- |
 | `wlan-up`, `eth0`, `wg-split`, `wg-full` | NetworkManager |
 | `wlan-ap` (AP, `172.31.250.0/24`) | hostapd + dnsmasq |
-| UI | Cockpit, `https://travel-router:9090` (or `https://172.31.250.1:9090`) |
+| UI | Cockpit, `https://travel-router` (or `https://travel-router.internal.yomitosh.media`, `https://172.31.250.1`) |
 
 ## Hardware
 
@@ -24,8 +24,8 @@ hotel ethernet → eth0 ────────────┴→ Pi (NAT) → 
 - SD card 16 GB+
 
 Radio roles: the onboard radio is fine for a room (~7–8 clients on stock
-firmware), 5 GHz on non-DFS channels only. In-kernel `rtw88_8821au` (mainline
-from 6.13) has open AP-mode bugs ([lwfinger/rtw88#450][rtw88-ap]) but works
+firmware). It does one band at a time: 2.4 GHz, which every device supports.
+In-kernel `rtw88_8821au` (mainline from 6.13) has open AP-mode bugs ([lwfinger/rtw88#450][rtw88-ap]) but works
 as a client, and its external antenna helps with weak hotel WiFi.
 
 Interfaces are renamed by driver (`systemd.network.links`), so `wlan-ap`
@@ -33,8 +33,8 @@ and `wlan-up` don't swap between boots.
 
 ## Use (phone)
 
-1. Join the `Airport-Travel` WiFi, open `https://travel-router:9090` (self-signed
-   cert), log in as `yom`. Turn on administrative access to change
+1. Join the `Airport-Travel` WiFi, open `https://travel-router` (self-signed
+   cert), log in as `yomi`. Turn on administrative access to change
    networks.
 2. **Networking → Wi-Fi** (`wlan-up`): pick the hotel network.
    Ethernet is picked up automatically.
@@ -45,7 +45,11 @@ and `wlan-up` don't swap between boots.
 4. **Networking**, VPN interfaces (one up at a time; turning one on turns
    the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
-     `10.13.13.0/24` goes through the tunnel.
+     `10.13.13.0/24` and home's Infra, Main and IoT (`10.1.5.0/24`,
+     `10.1.10.0/24`, `10.1.50.0/24`) go through the tunnel.
+     `*.internal.yomitosh.media` and `*.local.yomitosh.media` resolve through
+     home DNS. If a hotel uses the same subnets and its login page or DNS
+     fails, turn `wg-split` off.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
      goes only to the hub. Kill switch: AP traffic can only leave via
      `wg-full`, even if the tunnel drops or is turned off. Turn on
@@ -59,16 +63,25 @@ each uplink for internet (`nmcheck.gnome.org`), preferring one that has it.
 Each network sees a random MAC, stable per network so portals remember
 the Pi.
 
+## History
+
+Cockpit shows live metrics only (its history needs PCP, which nixpkgs doesn't
+package). The home firewall's Prometheus scrapes the Pi every minute over the
+VPN and keeps 90 days: Grafana, dashboard "Travel router",
+`http://firewall.internal.yomitosh.media:3000`. Gaps mean the Pi was off or its
+VPN was down.
+
 ## Configuration knobs
 
 `hosts/travel-router/configuration.nix`:
 
 - **SSID / channel / country**: `services.hostapd.radios.wlan-ap`.
-  `"Airport-Travel"`, channel 36, `"GB"`. Keep to non-DFS channels (36–48).
+  `"Airport-Travel"`, 2.4 GHz channel 1, `"GB"`. Use channel 1, 6 or 11. On
+  5 GHz, keep to non-DFS channels (36–48): AP mode fails on the others.
 - **AP subnet**: the `ap` binding at the top. Uncommon range so it doesn't
   clash with hotel networks.
-- **Split tunnel subnets**: `allowedIPs` of `vpn-split`. Add
-  `10.1.0.0/16` for home LAN access.
+- **Split tunnel subnets**: `allowedIPs` of `vpn-split`. Keep in step with the
+  home firewall's `wg_allowed_dst`.
 - **WireGuard peer**: `travel-router` (`10.13.13.20`) in nix-secrets
   `shared/wireguard.nix`; the hub picks it up on its next deploy.
 
@@ -79,7 +92,7 @@ the Pi.
 | Key | Use |
 | --- | --- |
 | `hostapd/passphrase` | AP WPA2 passphrase |
-| `users/yom/hashedPassword` | Cockpit login (`mkpasswd -m yescrypt`) |
+| `users/yomi/hashedPassword` | Cockpit login (`mkpasswd -m yescrypt`); plaintext in nix-secrets `shared/travel-router.enc.yaml` |
 | `wireguard/privateKey` | tunnel key; public key in nix-secrets |
 
 ## Build

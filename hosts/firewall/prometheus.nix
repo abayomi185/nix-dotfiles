@@ -5,9 +5,16 @@
 #   - unbound_exporter (DNS query stats)      → :9167
 #   - dnsmasq_exporter (DHCP/lease stats)     → :9153
 #
-# Prometheus scrapes the local exporters and serves at :9090.
+# Prometheus scrapes the local exporters and the travel router's node_exporter,
+# and serves at :9090.
 # Grafana dashboards at :3000 (default admin:admin).
-{pkgs, ...}: {
+{
+  inputs,
+  pkgs,
+  ...
+}: let
+  wg = import ../shared/wireguard.nix {inherit inputs;};
+in {
   # ── Exporters ───────────────────────────────────────────────────────────
   services.prometheus.exporters = {
     # System / network interface metrics (bandwidth, drops, errors).
@@ -69,9 +76,15 @@
         scrape_interval = "15s";
         static_configs = [{targets = ["localhost:4000"];}];
       }
+      {
+        # Over WireGuard; gaps while the Pi is off or its VPN is down.
+        job_name = "travel-router-node";
+        scrape_interval = "60s";
+        static_configs = [{targets = ["${wg.peers.travel-router.address}:9100"];}];
+      }
     ];
 
-    # 90 days of data at ~15 s scrape interval = ~200 MiB for these targets.
+    # 90 days of the firewall's own targets at ~15 s is ~200 MiB.
     retentionTime = "90d";
   };
 

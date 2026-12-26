@@ -2,7 +2,7 @@
 #
 # - Pi 4B (aarch64-linux)
 # - Uplink: wlan-up (AWUS036ACS) or eth0, via NetworkManager
-# - AP: wlan-ap (onboard CYW43455), 5 GHz
+# - AP: wlan-ap (onboard CYW43455), 2.4 GHz
 # - Flash via: `nix build .#nixosConfigurations.travel-router.config.system.build.sdImage`
 #
 # See ./configuration.nix for system config; ./README.md for flashing.

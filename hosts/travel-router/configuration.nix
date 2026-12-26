@@ -2,10 +2,10 @@
 #
 # Topology:
 #   hotel WiFi → wlan-up (AWUS036ACS) ┐
-#   hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard, 5 GHz AP) → devices
+#   hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard, 2.4 GHz AP) → devices
 #                                         └→ wg-split / wg-full → YHLD-VPSR1 hub
 #
-# NetworkManager owns the uplinks and tunnels; Cockpit (https://travel-router:9090)
+# NetworkManager owns the uplinks and tunnels; Cockpit (https://travel-router)
 # is the phone UI. hostapd + dnsmasq own the AP. See ./README.md.
 {
   config,
@@ -123,12 +123,16 @@ in {
     ensureProfiles = {
       environmentFiles = [config.sops.templates."nm-wireguard.env".path];
       profiles = {
-        # Home subnets only; portals and browsing go straight out the uplink.
+        # Home only: the tunnel plus the subnets in the home firewall's
+        # wg_allowed_dst. Portals and browsing go straight out the uplink.
         vpn-split = mkWireguard {
           id = "VPN: home only";
           interface = "wg-split";
-          allowedIPs = "10.13.13.0/24;";
+          allowedIPs = "10.13.13.0/24;10.1.5.0/24;10.1.10.0/24;10.1.50.0/24;";
           autoconnect = true;
+          # Above ethernet (100) and WiFi (600), so the network the Pi is
+          # plugged into wins if a hotel, or home itself, uses these subnets.
+          extraIPv4.route-metric = "700";
         };
         # Everything via the hub. Pass any captive portal on split first.
         # Negative dns-priority makes the hub the only resolver (no DNS leak).
@@ -193,12 +197,14 @@ in {
   services.hostapd = {
     enable = true;
     radios.wlan-ap = {
-      band = "5g";
-      # Non-DFS; brcmfmac AP fails on DFS channels.
-      channel = 36;
+      # The radio does one band at a time: 2.4 GHz works with every device.
+      band = "2g";
+      channel = 1;
       countryCode = "GB";
-      # Channel 36 pairs with 40 above it.
-      wifi4.capabilities = ["HT40+" "SHORT-GI-20" "SHORT-GI-40"];
+      # 20 MHz: 40 would take most of the crowded band.
+      wifi4.capabilities = ["SHORT-GI-20"];
+      # WiFi 5 is 5 GHz only.
+      wifi5.enable = false;
       networks.wlan-ap = {
         ssid = "Airport-Travel";
         authentication = {
@@ -227,8 +233,18 @@ in {
         "6,${ap.address}" # DNS server
       ];
       cache-size = 1000;
-      # Friendly name for Cockpit: https://travel-router:9090
-      address = "/travel-router/${ap.address}";
+      # Friendly names for Cockpit: https://travel-router. The Pi's own
+      # /etc/hosts maps both to 127.0.0.2, which would win over address.
+      no-hosts = true;
+      address = "/travel-router/${config.networking.fqdn}/${ap.address}";
+      # address only answers A; keep the other lookups off the uplink's DNS.
+      local = "/${config.networking.fqdn}/";
+      # Home names go to the hub, which forwards them home; public DNS answers
+      # them with a Cloudflare wildcard.
+      server = map (domain: "/${domain}/${wg.hub.address}") [
+        "internal.yomitosh.media"
+        "local.yomitosh.media"
+      ];
     };
   };
 
@@ -246,13 +262,20 @@ in {
     enable = true;
     allowedTCPPorts = [22];
     interfaces.wlan-ap = {
-      allowedTCPPorts = [53 config.services.cockpit.port];
+      allowedTCPPorts = [53 80 config.services.cockpit.port];
       allowedUDPPorts = [53 67];
     };
+    # node_exporter
+    interfaces.wg-split.allowedTCPPorts = [config.services.prometheus.exporters.node.port];
+    interfaces.wg-full.allowedTCPPorts = [config.services.prometheus.exporters.node.port];
     # Clamp TCP MSS so HTTPS doesn't stall over the tunnel's smaller MTU.
+    # Keep home DNS lookups off the uplink while both VPNs are down. Deliberately
+    # not in extraStopCommands: a reload runs those first, which would briefly
+    # remove the rule.
     extraCommands = ''
       iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
       iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+      iptables -C OUTPUT -d ${wg.hub.address} ! -o wg-+ -j REJECT 2>/dev/null || iptables -A OUTPUT -d ${wg.hub.address} ! -o wg-+ -j REJECT
     '';
     extraStopCommands = ''
       iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
@@ -272,17 +295,29 @@ in {
   # Networking page: pick upstream WiFi, toggle the VPN profiles.
   services.cockpit = {
     enable = true;
+    port = 443;
     allowed-origins = [
-      "https://${ap.address}:${toString config.services.cockpit.port}"
-      "https://travel-router:${toString config.services.cockpit.port}"
-      "https://travel-router.local:${toString config.services.cockpit.port}"
+      "https://${ap.address}"
+      "https://travel-router"
+      "https://travel-router.local"
+      "https://${config.networking.fqdn}"
     ];
   };
+  # Cockpit redirects plain HTTP to HTTPS. mkAfter: the module's list starts
+  # with a reset entry.
+  systemd.sockets.cockpit.listenStreams = lib.mkAfter ["80"];
 
-  users.users.yom = {
+  # ── Metrics ────────────────────────────────────────────
+  # Scraped by the home firewall's Prometheus, over the VPN only.
+  services.prometheus.exporters.node.enable = true;
+
+  # First boot creates yomi before the SOPS key exists; without this the
+  # password stays locked on later deploys.
+  users.mutableUsers = false;
+  users.users.yomi = {
     isNormalUser = true;
     extraGroups = ["wheel" "networkmanager"];
-    hashedPasswordFile = config.sops.secrets."users/yom/hashedPassword".path;
+    hashedPasswordFile = config.sops.secrets."users/yomi/hashedPassword".path;
     openssh.authorizedKeys.keys = import ../shared/authorized-keys.nix {inherit inputs;};
   };
 
@@ -306,7 +341,7 @@ in {
     secrets = {
       # Restart hostapd so a new passphrase applies on deploy.
       "hostapd/passphrase".restartUnits = ["hostapd.service"];
-      "users/yom/hashedPassword".neededForUsers = true;
+      "users/yomi/hashedPassword".neededForUsers = true;
       "wireguard/privateKey" = {};
     };
     templates."nm-wireguard.env".content = ''

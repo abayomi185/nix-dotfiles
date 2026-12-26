@@ -22,7 +22,7 @@
   # Name clients know the shares by (mDNS, NetBIOS, WSD).
   shareName = "network-share";
 
-  timeMachineDir = "/mnt/mofp0/backups/TimeMachine";
+  timeMachineDir = "/mnt/yhlp-bulk1/timemachine";
   sharedDataDir = "/mnt/mofp0/data";
   nasYomDir = "/mnt/mofp0/data/NAS-YOM";
   nasYomFtpDir = "/mnt/mofp0/data/NAS-YOM/FTP";
@@ -34,9 +34,9 @@
   jellyfinDir = "/mnt/mopower/swarm-data/jellyfin";
 
   nfsExportOptions = "rw,sync,no_subtree_check,no_root_squash";
-  mkNfsExport = path: clients:
+  mkNfsExport = path: clients: extraOptions:
     "${path} "
-    + lib.concatMapStringsSep " " (client: "${client}(${nfsExportOptions})") clients;
+    + lib.concatMapStringsSep " " (client: "${client}(${nfsExportOptions}${extraOptions})") clients;
 
   recycle = {
     "recycle:repository" = ".recycle/%U";
@@ -57,7 +57,9 @@
   );
 
   # Never serve the empty mountpoints on the boot disk if a data disk is missing.
-  needsDataDisks.unitConfig.RequiresMountsFor = ["/mnt/mofp0" "/mnt/mospeed" "/mnt/mopower"];
+  dataDisks = ["/mnt/mofp0" "/mnt/mospeed" "/mnt/mopower"];
+  needsDataDisks.unitConfig.RequiresMountsFor = dataDisks;
+  needsBulkPool.unitConfig.RequiresMountsFor = dataDisks ++ [sharedDataDir timeMachineDir];
 
   # NFS: rpcbind, nfsd, statd, lockd, mountd. The cluster network (vmbr2)
   # only needs these.
@@ -108,9 +110,13 @@ in {
   };
 
   systemd.services = {
-    nfs-server = needsDataDisks;
+    # k8s runs off the other exports, so NFS starts without the JBOD: NAS-YOM
+    # is only exported while its pool is mounted (`mountpoint=`). A JBOD lost
+    # at runtime is different: I/O on the pool hangs, and can tie up every nfsd
+    # thread, until it is back.
+    nfs-server = needsDataDisks // {after = ["mnt-mofp0-data.mount"];};
     samba-smbd =
-      needsDataDisks
+      needsBulkPool
       // {
         # Samba deletes for good, without a warning, when the user can't write
         # to their recycle bin.
@@ -123,7 +129,7 @@ in {
       };
     # Moving a file into the bin sets its ctime, so that is when it was deleted.
     samba-recycle-purge =
-      needsDataDisks
+      needsBulkPool
       // {
         description = "Empty files deleted over 120 days ago from the recycle bins";
         startAt = "daily";
@@ -138,7 +144,7 @@ in {
           '')
           recycleBins;
       };
-    vsftpd = needsDataDisks;
+    vsftpd = needsBulkPool;
   };
 
   # ── Users ───────────────────────────────────────────────────────────────
@@ -165,11 +171,11 @@ in {
     lockdPort = 4001;
     mountdPort = 4002;
     exports = ''
-      ${mkNfsExport swarmConfigDir k3sClients}
-      ${mkNfsExport swarmDataDir k3sClients}
-      ${mkNfsExport nasYomDir (k3sClients ++ [videoRecorderIp])}
-      ${mkNfsExport kubernetesConfigsDir k3sClients}
-      ${mkNfsExport kubernetesDataDir k3sClients}
+      ${mkNfsExport swarmConfigDir k3sClients ""}
+      ${mkNfsExport swarmDataDir k3sClients ""}
+      ${mkNfsExport nasYomDir (k3sClients ++ [videoRecorderIp]) ",mountpoint=${sharedDataDir}"}
+      ${mkNfsExport kubernetesConfigsDir k3sClients ""}
+      ${mkNfsExport kubernetesDataDir k3sClients ""}
     '';
   };
 
@@ -274,7 +280,8 @@ in {
         "store dos attributes" = "no";
         "vfs objects" = "catia fruit streams_xattr";
         "fruit:time machine" = "yes";
-        "fruit:time machine max size" = "2560 G";
+        # Just under the 5T quota on the dataset.
+        "fruit:time machine max size" = "5000 G";
         # Permissions
         "force group" = "users";
         "create mask" = "0664";

@@ -2,6 +2,16 @@
 
 What changed, and how to use it. Newest first; add an entry with each PR.
 
+## 2026-12-26
+
+### Try these
+- **Multicursor** (built into Neovim 0.13): `Q` toggles a cursor here, `Q` on a visual selection puts one on each line, `zq*` puts one on every match of the word under the cursor (`zq*gvc` changes them all). `q=` makes cursors follow motions, `gQ` restores the last set, `<Leader>h` clears them (`:h multicursor`)
+
+### Changed
+- Neovim 0.13: `Q` no longer replays the last recorded macro; use `@{register}`
+- neo-tree pinned to 3.41.0: 3.42.0 breaks when the current file is outside the working directory (neo-tree#2121). Unpin once that is fixed
+- Plugins updated. Opening a TOML file now shows a notice that `taplo` is no longer maintained; it still works
+
 ## 2026-11-15
 
 ### Try these
