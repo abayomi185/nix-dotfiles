@@ -38,7 +38,7 @@ Never add `Co-Authored-By` or other AI attribution to commits or PRs.
 
 Remember to commit after you finish a piece of work or task to mark the end of it.
 
-Whenever you report commits, say whether they're pushed. After pushing, always include a link to the diff (PR, or GitHub compare URL `<old>...<new>` for direct pushes).
+Whenever you report commits, say whether they're pushed. Never cite a bare SHA: link it to its GitHub commit URL when pushed; when unpushed, give its repo and subject line with it. After pushing, always include a link to the diff (PR, or GitHub compare URL `<old>...<new>` for direct pushes).
 
 Git worktrees: create them in a sibling `<repo>.wt/` dir next to the repo, e.g. `~/w-projek/test` → `~/w-projek/test.wt/<short-name>`. Remove the worktree once its branch is merged
 
