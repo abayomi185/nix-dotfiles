@@ -265,6 +265,10 @@ in
           guest("mkdir -p /mnt && mount -t nfs 10.0.7.202:/mnt/mofp0/data/NAS-YOM /mnt && echo hello > /mnt/from-guest && umount /mnt")
           assert yhld_serv1.succeed("cat /mnt/mofp0/data/NAS-YOM/from-guest").strip() == "hello"
 
+      with subtest("a guest on the infra VLAN that is not an NFS client is refused"):
+          guest("showmount -e 10.1.5.124")
+          guest("! mount -t nfs 10.1.5.124:/mnt/mofp0/data/NAS-YOM /mnt")
+
       with subtest("drift shows in diff and apply removes it"):
           yhld_serv1.fail("yhld-serv1-instances diff guest")
           yhld_serv1.succeed("incus stop guest", "yhld-serv1-instances apply guest", "yhld-serv1-instances diff guest")
