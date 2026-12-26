@@ -56,6 +56,7 @@
     outputs.darwinModules.casks.steam
     outputs.darwinModules.casks.sublime-text
     outputs.darwinModules.casks.t3-code-nightly
+    outputs.darwinModules.casks.textream
     outputs.darwinModules.casks.thinkorswim
     outputs.darwinModules.casks.xcodes-app
     outputs.darwinModules.casks.zen

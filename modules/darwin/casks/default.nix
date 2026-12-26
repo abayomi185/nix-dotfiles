@@ -52,6 +52,7 @@
   steam = import ./steam.nix;
   sublime-text = import ./sublime-text.nix;
   t3-code-nightly = import ./t3-code-nightly.nix;
+  textream = import ./textream.nix;
   thinkorswim = import ./thinkorswim.nix;
   virtualhere = import ./virtualhere.nix;
   whisky = import ./whisky.nix;
