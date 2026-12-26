@@ -29,7 +29,7 @@
     "boot.autostart.priority" = toString priority;
   };
 
-  # Weekly export to mocrucial (backups.nix).
+  # Weekly export to the HDD pool (backups.nix).
   exported."user.backup" = "true";
 
   vm = {
@@ -58,7 +58,7 @@
   knode = vmid: priority: infraMac: clusterMac:
     vm {
       inherit vmid priority;
-      # Rebuildable from the flake; 3×64G exports would not fit on mocrucial.
+      # Rebuildable from the flake.
       # TODO(D7): k3s etcd snapshots to NFS instead.
       backup = false;
       cpu = 8;
@@ -76,9 +76,6 @@ in {
   # them down.
   systemd.services.incus.after = [
     "mnt-mofp0.mount"
-    "mnt-mospeed.mount"
-    "mnt-mopower.mount"
-    "mnt-mocrucial.mount"
     "nfs-server.service"
   ];
 

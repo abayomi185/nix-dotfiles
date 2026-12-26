@@ -19,13 +19,13 @@ Live since 2026-12-04, booting from the Kingston NVMe.
 | `disko-config.nix` | Kingston: ESP, ext4 root, ZFS pool `yhlp-gues1` |
 | `storage-base.nix` | ZFS imports only named pools, ARC cap |
 | `guest-pool.nix` | imports `yhlp-gues1`, Incus pool on `yhlp-gues1/incus`, ZFS scrub |
-| `storage.nix` | data disks by UUID, HDD pool `yhlp-bulk1` (JBOD: NAS data, Time Machine), btrfs scrub, smartd |
+| `storage.nix` | data disks by UUID, HDD pool `yhlp-bulk1` (JBOD: NAS data, media, games, Time Machine, backups) and its daily snapshots, btrfs scrub, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202; SMB deletes (except Time Machine) stay in `.recycle` for 120 days |
 | `nas-credentials.nix` | share passwords (sambayom, ftpyom) from nix-secrets |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
 | `instance-tools.nix` | `yhld-serv1.instances` option, `yhld-serv1-instances`, `yhld-serv1-import-disk` |
 | `instances.nix` | the guests |
-| `backups.nix` | weekly `incus export` to `/mnt/mocrucial/incus-backups` |
+| `backups.nix` | weekly `incus export` to `/mnt/yhlp-bulk1/backups/incus` |
 
 ## Build and deploy
 
@@ -76,11 +76,11 @@ Firmware NVRAM is never written: put the new disk's `UEFI OS` entry first with
 
 ## JBOD powered on after the host
 
-The host boots without the JBOD: the k8s NFS exports work, NAS-YOM, SMB and FTP
-stay down. Once its drives are up:
+The host boots without the JBOD: the k8s NFS exports on mofp0 work, its own
+exports, SMB and FTP stay down. Once its drives are up:
 
 ```sh
-systemctl start /mnt/mofp0/data /mnt/yhlp-bulk1/timemachine samba-smbd vsftpd
+systemctl start samba-smbd vsftpd /mnt/yhlp-bulk1/backups
 exportfs -f
 ```
 

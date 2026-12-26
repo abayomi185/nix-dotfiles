@@ -2,7 +2,7 @@
 # is the daily snapshot schedule in the `default` profile (incus.nix), but
 # snapshots share a disk with what they protect.
 {config, ...}: let
-  backupDir = "/mnt/mocrucial/incus-backups";
+  backupDir = "/mnt/yhlp-bulk1/backups/incus";
   keep = 2;
 in {
   # Exports every instance with `user.backup=true` (instances.nix).
@@ -10,8 +10,8 @@ in {
     description = "Export Incus instances to ${backupDir}";
     startAt = "Sun 04:00";
     after = ["incus.service"];
-    # Never fill the boot disk if mocrucial is missing.
-    unitConfig.RequiresMountsFor = "/mnt/mocrucial";
+    # Never fill the boot disk if the HDD pool is missing.
+    unitConfig.RequiresMountsFor = "/mnt/yhlp-bulk1/backups";
     path = [config.virtualisation.incus.clientPackage];
     serviceConfig.Type = "oneshot";
     script = ''

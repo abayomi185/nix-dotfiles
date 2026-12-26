@@ -70,48 +70,29 @@ in
         emptyDiskImages = [
           8192 # vdb: pool `yhlp-gues1`
           512 # vdc: mofp0
-          512 # vdd: mospeed
-          512 # vde: mopower
-          512 # vdf: mocrucial
-          512 # vdg: pool `yhlp-bulk1`
+          512 # vdd: pool `yhlp-bulk1`
         ];
-        # Replaces the mounts by UUID of storage.nix.
-        fileSystems = {
-          "/mnt/mofp0" = {
-            device = "/dev/vdc";
-            fsType = "btrfs";
-            autoFormat = true;
-            options = ["nofail"];
-          };
-          "/mnt/mofp0/data" = {
-            device = "yhlp-bulk1/data";
+        # Replaces the mounts of storage.nix, where mofp0 goes by UUID.
+        fileSystems =
+          lib.mapAttrs (_: dataset: {
+            device = "yhlp-bulk1/${dataset}";
             fsType = "zfs";
             options = ["nofail"];
+          }) {
+            "/mnt/mofp0/data" = "data";
+            "/mnt/mopower/swarm-data" = "media";
+            "/mnt/yhlp-bulk1/backups" = "backups";
+            "/mnt/yhlp-bulk1/games" = "games";
+            "/mnt/yhlp-bulk1/timemachine" = "timemachine";
+          }
+          // {
+            "/mnt/mofp0" = {
+              device = "/dev/vdc";
+              fsType = "btrfs";
+              autoFormat = true;
+              options = ["nofail"];
+            };
           };
-          "/mnt/yhlp-bulk1/timemachine" = {
-            device = "yhlp-bulk1/timemachine";
-            fsType = "zfs";
-            options = ["nofail"];
-          };
-          "/mnt/mospeed" = {
-            device = "/dev/vdd";
-            fsType = "ext4";
-            autoFormat = true;
-            options = ["nofail"];
-          };
-          "/mnt/mopower" = {
-            device = "/dev/vde";
-            fsType = "ext4";
-            autoFormat = true;
-            options = ["nofail"];
-          };
-          "/mnt/mocrucial" = {
-            device = "/dev/vdf";
-            fsType = "ext4";
-            autoFormat = true;
-            options = ["nofail"];
-          };
-        };
       };
 
       # The second test NIC stands in for the X520 port.
@@ -187,10 +168,9 @@ in
               "zpool create -o ashift=12 -O mountpoint=none -O compression=lz4 yhlp-gues1 /dev/vdb",
               "zfs create -o mountpoint=none yhlp-gues1/incus",
           )
-          for mount in ["mofp0", "mospeed", "mopower", "mocrucial"]:
-              yhld_serv1.wait_for_unit(f"mnt-{mount}.mount")
+          yhld_serv1.wait_for_unit("mnt-mofp0.mount")
           yhld_serv1.succeed(
-              "mkdir -p /mnt/mospeed/swarm-config /mnt/mopower/swarm-data /mnt/mofp0/data/NAS-YOM"
+              "mkdir -p /mnt/mofp0/data/NAS-YOM /mnt/mopower/swarm-data"
               " /mnt/mofp0/kubernetes/home-cluster/configs /mnt/mofp0/kubernetes/home-cluster/data"
           )
           yhld_serv1.shutdown()
@@ -203,26 +183,32 @@ in
           yhld_serv1.wait_for_unit("nfs-server.service")
           yhld_serv1.succeed("showmount -e localhost | grep -F /mnt/mofp0/kubernetes/home-cluster/configs")
           yhld_serv1.succeed("mkdir -p /tmp/nfs", "mount -t nfs 10.0.7.202:/mnt/mofp0/kubernetes/home-cluster/configs /tmp/nfs", "umount /tmp/nfs")
-          for version in ["3", "4.2"]:
-              yhld_serv1.fail(f"timeout 60 mount -t nfs -o retry=0,vers={version} 10.0.7.202:/mnt/mofp0/data/NAS-YOM /tmp/nfs")
+          for export in ["/mnt/mofp0/data/NAS-YOM", "/mnt/mopower/swarm-data"]:
+              for version in ["3", "4.2"]:
+                  yhld_serv1.fail(f"timeout 60 mount -t nfs -o retry=0,vers={version} 10.0.7.202:{export} /tmp/nfs")
           for unit in ["samba-smbd", "vsftpd"]:
               yhld_serv1.fail(f"systemctl is-active {unit}.service")
 
       with subtest("the HDD pool turns up after boot"):
           yhld_serv1.succeed(
-              "zpool create -o ashift=12 -O mountpoint=none yhlp-bulk1 /dev/vdg",
-              "zfs create -o mountpoint=legacy yhlp-bulk1/data",
-              "zfs create -o mountpoint=legacy yhlp-bulk1/timemachine",
+              "zpool create -o ashift=12 -O mountpoint=none yhlp-bulk1 /dev/vdd",
+              "for name in data media backups games timemachine; do zfs create -o mountpoint=legacy yhlp-bulk1/$name; done",
               "mount -t zfs yhlp-bulk1/data /mnt/mofp0/data",
               "mkdir /mnt/mofp0/data/NAS-YOM",
               "umount /mnt/mofp0/data",
               "zpool export yhlp-bulk1",
               # README.md
-              "systemctl start /mnt/mofp0/data /mnt/yhlp-bulk1/timemachine samba-smbd vsftpd",
+              "systemctl start samba-smbd vsftpd /mnt/yhlp-bulk1/backups",
               "exportfs -f",
-              "mount -t nfs 10.0.7.202:/mnt/mofp0/data/NAS-YOM /tmp/nfs",
-              "umount /tmp/nfs",
           )
+          for export in ["/mnt/mofp0/data/NAS-YOM", "/mnt/mopower/swarm-data"]:
+              yhld_serv1.succeed(f"mount -t nfs 10.0.7.202:{export} /tmp/nfs", "umount /tmp/nfs")
+
+      with subtest("the HDD pool gets daily snapshots, except Time Machine"):
+          yhld_serv1.succeed("systemctl start sanoid.service")
+          for dataset in ["backups", "data", "games", "media"]:
+              yhld_serv1.wait_until_succeeds(f"zfs list -H -t snapshot -o name yhlp-bulk1/{dataset} | grep _daily", timeout=60)
+          yhld_serv1.fail("zfs list -H -t snapshot -o name yhlp-bulk1/timemachine | grep _daily")
 
       with subtest("bridges hold every address before any guest exists"):
           check_host_network()
