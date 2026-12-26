@@ -1,8 +1,9 @@
 # `yhld-serv1-check`: read-only report on the hardware and on what the host
-# holds. Exits 1 if a pool other than `yhlp-gues1` is imported; every WARN is
-# a finding to look at.
+# holds. Exits 1 if a pool not named in `boot.zfs.extraPools` is imported;
+# every WARN is a finding to look at.
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -10,6 +11,7 @@
   uplinkMac = config.systemd.network.networks."10-uplink".matchConfig.PermanentMACAddress or "none";
   # sonamesh gets this USB controller as a `pci` device.
   passthroughController = "0000:02:00.3";
+  pools = config.boot.zfs.extraPools;
 
   yhld-serv1-check = pkgs.writeShellApplication {
     name = "yhld-serv1-check";
@@ -111,13 +113,14 @@
         warn "module not loaded"
       fi
       for pool in $(zpool list -H -o name 2>/dev/null || true); do
-        if [ "$pool" = yhlp-gues1 ]; then
-          zpool status -x yhlp-gues1 | indent
-        else
-          fail "unexpected pool imported: $pool"
-        fi
+        case "$pool" in
+          ${lib.concatStringsSep "|" pools}) zpool status -x "$pool" | indent ;;
+          *) fail "unexpected pool imported: $pool" ;;
+        esac
       done
-      zpool list -H -o name yhlp-gues1 >/dev/null 2>&1 || warn "pool yhlp-gues1 not imported"
+      for pool in ${toString pools}; do
+        zpool list -H -o name "$pool" >/dev/null 2>&1 || warn "pool $pool not imported"
+      done
 
       section "Disks"
       lsblk -o NAME,TRAN,RO,SIZE,MODEL,FSTYPE,MOUNTPOINTS | indent
