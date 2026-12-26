@@ -1,7 +1,7 @@
 # travel-router
 
 Raspberry Pi 4B running NixOS as a portable travel router, GL.iNet style.
-It joins hotel/cafe WiFi (or ethernet), runs its own 5 GHz AP, NATs AP
+It joins hotel/cafe WiFi (or ethernet), runs its own 2.4 GHz AP, NATs AP
 clients out the uplink, and can tunnel them to the YHLD-VPSR1 WireGuard hub.
 
 ```
@@ -24,7 +24,8 @@ hotel ethernet → eth0 ────────────┴→ Pi (NAT) → 
 - SD card 16 GB+
 
 Radio roles: the onboard radio is fine for a room (~7–8 clients on stock
-firmware), 5 GHz on non-DFS channels only. In-kernel `rtw88_8821au` (mainline
+firmware). It does one band at a time: 2.4 GHz, as the Kawe e-reader has no
+5 GHz. In-kernel `rtw88_8821au` (mainline
 from 6.13) has open AP-mode bugs ([lwfinger/rtw88#450][rtw88-ap]) but works
 as a client, and its external antenna helps with weak hotel WiFi.
 
@@ -76,7 +77,8 @@ VPN was down.
 `hosts/travel-router/configuration.nix`:
 
 - **SSID / channel / country**: `services.hostapd.radios.wlan-ap`.
-  `"Airport-Travel"`, channel 36, `"GB"`. Keep to non-DFS channels (36–48).
+  `"Airport-Travel"`, 2.4 GHz channel 1, `"GB"`. Use channel 1, 6 or 11. On
+  5 GHz, keep to non-DFS channels (36–48): AP mode fails on the others.
 - **AP subnet**: the `ap` binding at the top. Uncommon range so it doesn't
   clash with hotel networks.
 - **Split tunnel subnets**: `allowedIPs` of `vpn-split`. Keep in step with the

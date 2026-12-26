@@ -2,7 +2,7 @@
 #
 # Topology:
 #   hotel WiFi → wlan-up (AWUS036ACS) ┐
-#   hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard, 5 GHz AP) → devices
+#   hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard, 2.4 GHz AP) → devices
 #                                         └→ wg-split / wg-full → YHLD-VPSR1 hub
 #
 # NetworkManager owns the uplinks and tunnels; Cockpit (https://travel-router)
@@ -197,12 +197,15 @@ in {
   services.hostapd = {
     enable = true;
     radios.wlan-ap = {
-      band = "5g";
-      # Non-DFS; brcmfmac AP fails on DFS channels.
-      channel = 36;
+      # 2.4 GHz, as the Kawe e-reader has no 5 GHz; the radio does one band
+      # at a time.
+      band = "2g";
+      channel = 1;
       countryCode = "GB";
-      # Channel 36 pairs with 40 above it.
-      wifi4.capabilities = ["HT40+" "SHORT-GI-20" "SHORT-GI-40"];
+      # 20 MHz: 40 would take most of the crowded band.
+      wifi4.capabilities = ["SHORT-GI-20"];
+      # WiFi 5 is 5 GHz only.
+      wifi5.enable = false;
       networks.wlan-ap = {
         ssid = "Airport-Travel";
         authentication = {
