@@ -13,6 +13,7 @@
     outputs.darwinModules.brews.hf
     outputs.darwinModules.brews.imagemagick
     outputs.darwinModules.brews.omlx
+    outputs.darwinModules.brews.opencode
     outputs.darwinModules.brews.sdl2
 
     # Casks - See ../../modules/darwin/casks/default.nix
