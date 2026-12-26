@@ -14,7 +14,6 @@ in {
       extensions = with pkgs.vscode-extensions; [
         ms-vscode-remote.remote-ssh
         vscodevim.vim
-        github.copilot
         eamodio.gitlens
         donjayamanne.githistory
         emroussel.atomize-atom-one-dark-theme
