@@ -2,6 +2,14 @@
 
 What changed, and how to use it. Newest first; add an entry with each PR.
 
+## 2026-12-26
+
+### Try these
+- **Multicursor** (built into Neovim 0.13): `Q` toggles a cursor here, `Q` on a visual selection puts one on each line, `zq*` puts one on every match of the word under the cursor (`zq*gvc` changes them all). `q=` makes cursors follow motions, `gQ` restores the last set, `<Leader>h` clears them (`:h multicursor`)
+
+### Changed
+- Neovim 0.13: `Q` no longer replays the last recorded macro; use `@{register}`
+
 ## 2026-11-15
 
 ### Try these

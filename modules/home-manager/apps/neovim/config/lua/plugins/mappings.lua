@@ -40,7 +40,14 @@ return {
         -- Terminal
         -- ["<C-t>"] = { "<cmd>ToggleTerm direction=float<CR>", desc = "ToggleTerm float" }, -- This is defined in ./toggleterm.lua
 
-        ["<Leader>h"] = { ":nohlsearch<cr>", desc = "No Highlight" },
+        ["<Leader>h"] = {
+          function()
+            vim.cmd.nohlsearch()
+            -- Built-in clear is <C-l>, which AstroNvim maps to window navigation
+            vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace "nvim.multicursor", 0, -1)
+          end,
+          desc = "Clear highlight and multicursors",
+        },
 
         -- NOTE: Git Diff
         ["<Leader>gd"] = { ":DiffviewOpen<cr>", desc = "Open Diff View" },
