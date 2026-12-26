@@ -1,8 +1,9 @@
-{pkgs, ...}: let
+{config, ...}: let
   # macOS keys Accessibility/Input grants to a binary's real path. Brew's
   # /opt/homebrew/bin/skhd is a symlink into Cellar/skhd/<version>/, so each
   # upgrade looks like a new app and re-prompts. Run a copy at a fixed path.
   bin = "/usr/local/libexec/skhd";
+  user = config.system.primaryUser;
 in {
   # Installed with Homebrew rather than Nix: `nix store optimise` gives store
   # binaries extra paths, and macOS permission checks sometimes land on an
@@ -15,22 +16,29 @@ in {
   ];
   homebrew.brews = ["asmvik/formulae/skhd"];
 
-  # Runs after the homebrew step. Restart only when the binary changed.
+  environment.etc."skhdrc".text = builtins.readFile ./skhdrc;
+
+  # Define the LaunchAgent directly instead of via services.skhd so the plist
+  # contains no /nix/store paths and stays untouched across flake updates.
+  launchd.user.agents.skhd.serviceConfig = {
+    ProgramArguments = [bin "-c" "/etc/skhdrc"];
+    KeepAlive = true;
+    ProcessType = "Interactive";
+    EnvironmentVariables = {
+      PATH = "/usr/local/libexec:/opt/homebrew/bin:${config.environment.systemPath}";
+    };
+  };
+
+  # Runs after the homebrew step. Restart only when the binary changed;
+  # hot-reload in place when only skhdrc changed.
   system.activationScripts.postActivation.text = ''
-    if ! cmp -s /opt/homebrew/bin/skhd ${bin}; then
+    if [ -x /opt/homebrew/bin/skhd ] && ! cmp -s /opt/homebrew/bin/skhd ${bin}; then
       mkdir -p /usr/local/libexec
       cp /opt/homebrew/bin/skhd ${bin}.new
       mv -f ${bin}.new ${bin}
-      pkill -x skhd || true
+      launchctl kickstart -k "gui/$(id -u "${user}")/org.nixos.skhd" || true
+    elif ! cmp -s /etc/skhdrc /run/current-system/etc/skhdrc; then
+      sudo -u "${user}" ${bin} --reload || true
     fi
   '';
-
-  services.skhd = {
-    enable = true;
-    package = pkgs.runCommand "skhd-brew" {} ''
-      mkdir -p $out/bin
-      ln -s ${bin} $out/bin/skhd
-    '';
-    skhdConfig = builtins.readFile ./skhdrc;
-  };
 }
