@@ -22,7 +22,7 @@ For pull requests:
     Rebase onto main before opening. Stale branches are wasteful
     Don't comment or respond to comments on PRs except if explicitly requested to.
 
-When I ask for reviews from other models, ask Astra, Fable and Neon.
+After opening a PR, get reviews from Astra, Fable and Neon without being asked. Skip them for docs-only or trivial changes, and say so. Fix valid findings, then report back. Don't re-review small fixes. Reviewers and delegated agents don't start reviews of their own.
 
 ---
 
