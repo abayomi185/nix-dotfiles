@@ -10,21 +10,6 @@ return {
   opts = {
     legacy_commands = false,
     ui = { enabled = false }, -- render-markdown handles rendering
-    callback = {
-      enter_note = function(note)
-        vim.ui.open = (function(overridden)
-          return function(uri, opt)
-            if vim.endswith(uri, ".png") then
-              vim.cmd("edit " .. uri) -- early return to just open in neovim
-              return
-            elseif vim.endswith(uri, ".pdf") then
-              opt = { cmd = { "zathura" } } -- override open app
-            end
-            return overridden(uri, opt)
-          end
-        end)(vim.ui.open)
-      end,
-    },
     workspaces = {
       {
         -- specify the vault location. no need to call 'vim.fn.expand' here
