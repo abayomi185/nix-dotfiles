@@ -332,6 +332,9 @@
       yhld-vpsr1 = import ./hosts/yhld-vpsr1/default.nix {
         inherit inputs outputs;
       };
+      yhld-vpsr2 = import ./hosts/yhld-vpsr2/default.nix {
+        inherit inputs outputs;
+      };
 
       # NixOS Anywhere targets
       nixos-anywhere-generic = inputs.nixpkgs-stable.lib.nixosSystem {
