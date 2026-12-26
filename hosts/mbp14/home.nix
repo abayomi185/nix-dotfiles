@@ -39,6 +39,7 @@ in {
     # outputs.homeManagerModules.dev.python
     outputs.homeManagerModules.dev.rust
     outputs.homeManagerModules.dev.turso
+    outputs.homeManagerModules.dev.uv
     outputs.homeManagerModules.dev.zig
 
     # Monitoring - See ../../modules/home-manager/monitoring/default.nix

@@ -23,6 +23,7 @@
     outputs.homeManagerModules.dev.llama-cpp
     outputs.homeManagerModules.dev.kubectl
     outputs.homeManagerModules.dev.turso
+    outputs.homeManagerModules.dev.uv
     outputs.homeManagerModules.dev.xcodes
 
     # Monitoring - See ../../modules/home-manager/monitoring/default.nix

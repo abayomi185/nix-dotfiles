@@ -18,6 +18,7 @@
   python = import ./python.nix;
   rust = import ./rust.nix;
   turso = import ./turso.nix;
+  uv = import ./uv.nix;
   xcodes = import ./xcodes.nix; # For managing Xcode versions
   zig = import ./zig.nix;
 }
