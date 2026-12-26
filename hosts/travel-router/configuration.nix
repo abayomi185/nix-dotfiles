@@ -197,8 +197,7 @@ in {
   services.hostapd = {
     enable = true;
     radios.wlan-ap = {
-      # 2.4 GHz, as the Kawe e-reader has no 5 GHz; the radio does one band
-      # at a time.
+      # The radio does one band at a time: 2.4 GHz works with every device.
       band = "2g";
       channel = 1;
       countryCode = "GB";

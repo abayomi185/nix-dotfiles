@@ -24,9 +24,8 @@ hotel ethernet → eth0 ────────────┴→ Pi (NAT) → 
 - SD card 16 GB+
 
 Radio roles: the onboard radio is fine for a room (~7–8 clients on stock
-firmware). It does one band at a time: 2.4 GHz, as the Kawe e-reader has no
-5 GHz. In-kernel `rtw88_8821au` (mainline
-from 6.13) has open AP-mode bugs ([lwfinger/rtw88#450][rtw88-ap]) but works
+firmware). It does one band at a time: 2.4 GHz, which every device supports.
+In-kernel `rtw88_8821au` (mainline from 6.13) has open AP-mode bugs ([lwfinger/rtw88#450][rtw88-ap]) but works
 as a client, and its external antenna helps with weak hotel WiFi.
 
 Interfaces are renamed by driver (`systemd.network.links`), so `wlan-ap`
