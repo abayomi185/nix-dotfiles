@@ -121,9 +121,12 @@ in {
       "google_translate"
       "homekit"
       "isal"
+      # Iris voice: Hermes conversation agent.
+      "litellm"
       "matter"
       "met"
       "mobile_app"
+      "mpd"
       "mqtt"
       "music_assistant"
       "otbr"
@@ -131,6 +134,8 @@ in {
       "spotify"
       "sun"
       "thread"
+      # Iris voice: Whisper STT and Piper TTS on k3s.
+      "wyoming"
     ];
     customComponents = with pkgs.home-assistant-custom-components; [
       octopus_energy
@@ -152,6 +157,11 @@ in {
       # The HAOS config entry was imported from YAML; keep it declared.
       homekit = {};
       tts = [{platform = "google_translate";}];
+      # Iris voice: duck the other SonaMesh streams while Iris speaks.
+      rest_command = lib.genAttrs ["duck" "restore"] (action: {
+        url = "http://sonamesh.internal.yomitosh.media:8099/${action}";
+        method = "post";
+      });
       # UI-managed files stay mutable in /var/lib/hass.
       "automation ui" = "!include automations.yaml";
       "scene ui" = "!include scenes.yaml";
