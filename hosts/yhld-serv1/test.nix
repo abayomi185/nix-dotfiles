@@ -72,19 +72,9 @@ in
           512 # vdc: mofp0
           512 # vdd: pool `yhlp-bulk1`
         ];
-        # Replaces the mounts of storage.nix, where mofp0 goes by UUID.
+        # Same mounts as the host, except mofp0, which goes by UUID there.
         fileSystems =
-          lib.mapAttrs (_: dataset: {
-            device = "yhlp-bulk1/${dataset}";
-            fsType = "zfs";
-            options = ["nofail"];
-          }) {
-            "/mnt/mofp0/data" = "data";
-            "/mnt/mopower/swarm-data" = "media";
-            "/mnt/yhlp-bulk1/backups" = "backups";
-            "/mnt/yhlp-bulk1/games" = "games";
-            "/mnt/yhlp-bulk1/timemachine" = "timemachine";
-          }
+          (import ./storage.nix).fileSystems
           // {
             "/mnt/mofp0" = {
               device = "/dev/vdc";

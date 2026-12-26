@@ -51,7 +51,6 @@ in {
   # against its quota.
   services.sanoid = {
     enable = true;
-    interval = "daily";
     datasets = {
       "yhlp-bulk1/data" = keepDaily 30;
       "yhlp-bulk1/backups" = keepDaily 30;
