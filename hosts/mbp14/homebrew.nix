@@ -20,7 +20,6 @@
     outputs.darwinModules.casks.affinity
     outputs.darwinModules.casks.antigravity-cli
     outputs.darwinModules.casks.autodesk-fusion
-    outputs.darwinModules.casks.balenaetcher
     outputs.darwinModules.casks.bambu-studio
     outputs.darwinModules.casks.blender
     outputs.darwinModules.casks.bruno
@@ -28,6 +27,7 @@
     outputs.darwinModules.casks.chatgpt
     outputs.darwinModules.casks.coconutbattery
     outputs.darwinModules.casks.devtoys
+    outputs.darwinModules.casks.etcher
     outputs.darwinModules.casks.expo-orbit
     outputs.darwinModules.casks.firefox
     outputs.darwinModules.casks.freecad
@@ -56,6 +56,7 @@
     outputs.darwinModules.casks.steam
     outputs.darwinModules.casks.sublime-text
     outputs.darwinModules.casks.t3-code-nightly
+    outputs.darwinModules.casks.textream
     outputs.darwinModules.casks.thinkorswim
     outputs.darwinModules.casks.xcodes-app
     outputs.darwinModules.casks.zen
