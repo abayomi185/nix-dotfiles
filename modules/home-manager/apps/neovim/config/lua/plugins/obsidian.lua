@@ -5,35 +5,14 @@ return {
   -- event = { "bufreadpre " .. vim.fn.expand "~" .. "/my-vault/**.md" },
   event = { "BufReadPre  */iCloud~md~obsidian/*.md" },
 
-  dependencies = {
-    "nvim-lua/plenary.nvim",
-    {
-      "AstroNvim/astrocore",
-      opts = {
-        mappings = {
-          n = {
-            ["gf"] = {
-              function()
-                if require("obsidian").util.cursor_on_markdown_link() then
-                  return "<Cmd>Obsidian follow_link<CR>"
-                else
-                  return "gf"
-                end
-              end,
-              desc = "Obsidian Follow Link",
-            },
-          },
-        },
-      },
-    },
-  },
+  dependencies = { "nvim-lua/plenary.nvim" },
   ---@param _ LazyPlugin
   ---@param opts obsidian.config
   opts = function(_, opts)
     local astrocore = require "astrocore"
     return astrocore.extend_tbl(opts, {
       legacy_commands = false,
-      ui = { enable = false }, -- render-markdown handles rendering
+      ui = { enabled = false }, -- render-markdown handles rendering
       callback = {
         enter_note = function(note)
           vim.ui.open = (function(overridden)
@@ -58,25 +37,16 @@ return {
       open = {
         use_advanced_uri = true,
       },
-      finder = (astrocore.is_available "snacks.pick" and "snacks.pick")
-        or (astrocore.is_available "telescope.nvim" and "telescope.nvim")
-        or (astrocore.is_available "fzf-lua" and "fzf-lua")
-        or (astrocore.is_available "mini.pick" and "mini.pick"),
-
       templates = {
-        subdir = "templates",
+        folder = "templates",
         date_format = "%Y-%m-%d-%a",
         time_format = "%H:%M",
       },
-      attachment = {
+      attachments = {
         folder = "!assets",
       },
       daily_notes = {
         folder = "daily",
-      },
-      completion = {
-        blink = astrocore.is_available "blink",
-        nvim_cmp = false,
       },
       frontmatter = {
         func = function(note)
@@ -92,8 +62,6 @@ return {
           return out
         end,
       },
-
-      follow_url_func = vim.ui.open,
     })
   end,
 }
