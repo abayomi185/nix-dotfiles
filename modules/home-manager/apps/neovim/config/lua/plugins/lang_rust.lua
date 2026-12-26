@@ -21,16 +21,7 @@ return {
     "mrcjkb/rustaceanvim",
     version = "^9",
     ft = "rust",
-    specs = {
-      {
-        "AstroNvim/astrolsp",
-        optional = true,
-        ---@type AstroLSPOpts
-        opts = {
-          handlers = { rust_analyzer = false }, -- disable setup of `rust_analyzer`
-        },
-      },
-    },
+    dependencies = { "AstroNvim/astrolsp" }, -- its LSP capabilities must be set before rust-analyzer starts
     opts = function()
       -- Set by project dev shells; otherwise rustaceanvim finds codelldb itself
       local adapter
@@ -52,7 +43,7 @@ return {
             },
           },
         },
-        dap = { adapter = adapter, load_rust_types = true },
+        dap = { adapter = adapter },
       }
     end,
     config = function(_, opts) vim.g.rustaceanvim = require("astrocore").extend_tbl(opts, vim.g.rustaceanvim) end,

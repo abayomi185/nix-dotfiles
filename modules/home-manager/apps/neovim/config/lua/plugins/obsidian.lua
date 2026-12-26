@@ -6,62 +6,44 @@ return {
   event = { "BufReadPre  */iCloud~md~obsidian/*.md" },
 
   dependencies = { "nvim-lua/plenary.nvim" },
-  ---@param _ LazyPlugin
-  ---@param opts obsidian.config
-  opts = function(_, opts)
-    local astrocore = require "astrocore"
-    return astrocore.extend_tbl(opts, {
-      legacy_commands = false,
-      ui = { enabled = false }, -- render-markdown handles rendering
-      callback = {
-        enter_note = function(note)
-          vim.ui.open = (function(overridden)
-            return function(uri, opt)
-              if vim.endswith(uri, ".png") then
-                vim.cmd("edit " .. uri) -- early return to just open in neovim
-                return
-              elseif vim.endswith(uri, ".pdf") then
-                opt = { cmd = { "zathura" } } -- override open app
-              end
-              return overridden(uri, opt)
+  ---@type obsidian.config
+  opts = {
+    legacy_commands = false,
+    ui = { enabled = false }, -- render-markdown handles rendering
+    callback = {
+      enter_note = function(note)
+        vim.ui.open = (function(overridden)
+          return function(uri, opt)
+            if vim.endswith(uri, ".png") then
+              vim.cmd("edit " .. uri) -- early return to just open in neovim
+              return
+            elseif vim.endswith(uri, ".pdf") then
+              opt = { cmd = { "zathura" } } -- override open app
             end
-          end)(vim.ui.open)
-        end,
-      },
-      workspaces = {
-        {
-          -- specify the vault location. no need to call 'vim.fn.expand' here
-          path = vim.env.HOME .. "/Library/Mobile Documents/iCloud~md~obsidian/Documents/Life",
-        },
-      },
-      open = {
-        use_advanced_uri = true,
-      },
-      templates = {
-        folder = "templates",
-        date_format = "%Y-%m-%d-%a",
-        time_format = "%H:%M",
-      },
-      attachments = {
-        folder = "!assets",
-      },
-      daily_notes = {
-        folder = "daily",
-      },
-      frontmatter = {
-        func = function(note)
-          -- This is equivalent to the default frontmatter function.
-          local out = { id = note.id, aliases = note.aliases, tags = note.tags }
-          -- `note.metadata` contains any manually added fields in the frontmatter.
-          -- So here we just make sure those fields are kept in the frontmatter.
-          if note.metadata ~= nil and not vim.tbl_isempty(note.metadata) then
-            for k, v in pairs(note.metadata) do
-              out[k] = v
-            end
+            return overridden(uri, opt)
           end
-          return out
-        end,
+        end)(vim.ui.open)
+      end,
+    },
+    workspaces = {
+      {
+        -- specify the vault location. no need to call 'vim.fn.expand' here
+        path = vim.env.HOME .. "/Library/Mobile Documents/iCloud~md~obsidian/Documents/Life",
       },
-    })
-  end,
+    },
+    open = {
+      use_advanced_uri = true,
+    },
+    templates = {
+      folder = "templates",
+      date_format = "%Y-%m-%d-%a",
+      time_format = "%H:%M",
+    },
+    attachments = {
+      folder = "!assets",
+    },
+    daily_notes = {
+      folder = "daily",
+    },
+  },
 }
