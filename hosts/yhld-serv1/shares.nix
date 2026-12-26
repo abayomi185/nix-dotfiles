@@ -6,9 +6,18 @@
   lib,
   ...
 }: let
-  externalSubnet = "10.1.5.0/24";
-  clusterSubnet = "10.0.7.0/24";
-  vpsWireguardIp = "10.13.13.1";
+  # NFS clients, with root access: name hosts on the infra VLAN, never the
+  # subnet. Pods can land on any k3s node.
+  k3sClients = [
+    "10.0.7.0/24" # cluster network, k3s nodes only
+    "10.1.5.71" # knode1
+    "10.1.5.72" # knode2
+    "10.1.5.73" # knode3
+    "10.1.5.74" # knode4
+    "10.1.5.76" # knode6
+    "10.13.13.1" # yhld-vpsr1, over WireGuard
+  ];
+  videoRecorderIp = "10.1.5.105";
 
   # Name clients know the shares by (mDNS, NetBIOS, WSD).
   shareName = "network-share";
@@ -25,13 +34,9 @@
   jellyfinDir = "/mnt/mopower/swarm-data/jellyfin";
 
   nfsExportOptions = "rw,sync,no_subtree_check,no_root_squash";
-  mkNfsExport = path: extraOptions:
+  mkNfsExport = path: clients: extraOptions:
     "${path} "
-    + lib.concatMapStringsSep " " (subnet: "${subnet}(${nfsExportOptions}${extraOptions})") [
-      externalSubnet
-      clusterSubnet
-      vpsWireguardIp
-    ];
+    + lib.concatMapStringsSep " " (client: "${client}(${nfsExportOptions}${extraOptions})") clients;
 
   recycle = {
     "recycle:repository" = ".recycle/%U";
@@ -166,11 +171,11 @@ in {
     lockdPort = 4001;
     mountdPort = 4002;
     exports = ''
-      ${mkNfsExport swarmConfigDir ""}
-      ${mkNfsExport swarmDataDir ""}
-      ${mkNfsExport nasYomDir ",mountpoint=${sharedDataDir}"}
-      ${mkNfsExport kubernetesConfigsDir ""}
-      ${mkNfsExport kubernetesDataDir ""}
+      ${mkNfsExport swarmConfigDir k3sClients ""}
+      ${mkNfsExport swarmDataDir k3sClients ""}
+      ${mkNfsExport nasYomDir (k3sClients ++ [videoRecorderIp]) ",mountpoint=${sharedDataDir}"}
+      ${mkNfsExport kubernetesConfigsDir k3sClients ""}
+      ${mkNfsExport kubernetesDataDir k3sClients ""}
     '';
   };
 

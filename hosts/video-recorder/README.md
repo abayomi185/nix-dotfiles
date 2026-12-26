@@ -64,8 +64,7 @@ nix run github:nix-community/nixos-anywhere -- \
 ```
 
 Recordings go to `/mnt/mofp0/data/NAS-YOM/VideoProjects`, NFS-mounted from
-`network-share` (existing `NAS-YOM` export, `10.1.5.0/24`, `no_root_squash`) at
-`/srv/recordings`. Only that directory is mounted. Footage lives on the NAS, not
+`network-share` (the `NAS-YOM` export, which allows this VM's address) at `/srv/recordings`. Only that directory is mounted. Footage lives on the NAS, not
 the VM disk, so cover it with the NAS backup policy.
 
 The service runs as UID 1001, GID 100, the same identity as `sambayom` in

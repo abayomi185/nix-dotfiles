@@ -202,9 +202,9 @@ in
           check_host_network()
           yhld_serv1.wait_for_unit("nfs-server.service")
           yhld_serv1.succeed("showmount -e localhost | grep -F /mnt/mofp0/kubernetes/home-cluster/configs")
-          yhld_serv1.succeed("mkdir -p /tmp/nfs", "mount -t nfs 10.1.5.124:/mnt/mofp0/kubernetes/home-cluster/configs /tmp/nfs", "umount /tmp/nfs")
+          yhld_serv1.succeed("mkdir -p /tmp/nfs", "mount -t nfs 10.0.7.202:/mnt/mofp0/kubernetes/home-cluster/configs /tmp/nfs", "umount /tmp/nfs")
           for version in ["3", "4.2"]:
-              yhld_serv1.fail(f"timeout 60 mount -t nfs -o retry=0,vers={version} 10.1.5.124:/mnt/mofp0/data/NAS-YOM /tmp/nfs")
+              yhld_serv1.fail(f"timeout 60 mount -t nfs -o retry=0,vers={version} 10.0.7.202:/mnt/mofp0/data/NAS-YOM /tmp/nfs")
           for unit in ["samba-smbd", "vsftpd"]:
               yhld_serv1.fail(f"systemctl is-active {unit}.service")
 
@@ -220,7 +220,7 @@ in
               # README.md
               "systemctl start /mnt/mofp0/data /mnt/yhlp-bulk1/timemachine samba-smbd vsftpd",
               "exportfs -f",
-              "mount -t nfs 10.1.5.124:/mnt/mofp0/data/NAS-YOM /tmp/nfs",
+              "mount -t nfs 10.0.7.202:/mnt/mofp0/data/NAS-YOM /tmp/nfs",
               "umount /tmp/nfs",
           )
 
@@ -302,6 +302,10 @@ in
           guest("showmount -e 10.0.7.202 | grep -F NAS-YOM")
           guest("mkdir -p /mnt && mount -t nfs 10.0.7.202:/mnt/mofp0/data/NAS-YOM /mnt && echo hello > /mnt/from-guest && umount /mnt")
           assert yhld_serv1.succeed("cat /mnt/mofp0/data/NAS-YOM/from-guest").strip() == "hello"
+
+      with subtest("a guest on the infra VLAN that is not an NFS client is refused"):
+          guest("showmount -e 10.1.5.124")
+          guest("! mount -t nfs 10.1.5.124:/mnt/mofp0/data/NAS-YOM /mnt")
 
       with subtest("drift shows in diff and apply removes it"):
           yhld_serv1.fail("yhld-serv1-instances diff guest")
