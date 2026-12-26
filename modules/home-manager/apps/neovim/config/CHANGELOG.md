@@ -9,6 +9,7 @@ What changed, and how to use it. Newest first; add an entry with each PR.
 
 ### Changed
 - Neovim 0.13: `Q` no longer replays the last recorded macro; use `@{register}`
+- neo-tree held at 3.41.0: 3.42.0 breaks when the current file is outside the working directory (neo-tree#2121). Unpin once that is fixed
 
 ## 2026-11-15
 
