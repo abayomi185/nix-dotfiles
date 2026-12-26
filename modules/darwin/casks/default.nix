@@ -3,7 +3,6 @@
   alt-tab = import ./alt-tab.nix;
   antigravity-cli = import ./antigravity-cli.nix;
   autodesk-fusion = import ./autodesk-fusion.nix;
-  balenaetcher = import ./balenaetcher.nix;
   bambu-studio = import ./bambu-studio.nix;
   blender = import ./blender.nix;
   brave = import ./brave.nix;
@@ -13,6 +12,7 @@
   coconutbattery = import ./coconutbattery.nix;
   cursor = import ./cursor.nix;
   devtoys = import ./devtoys.nix;
+  etcher = import ./etcher.nix;
   expo-orbit = import ./expo-orbit.nix;
   figma = import ./figma.nix;
   firefox = import ./firefox.nix;
