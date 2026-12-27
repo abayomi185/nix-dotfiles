@@ -216,6 +216,10 @@ in {
     };
   };
 
+  # Start again when wlan-ap comes back: a radio firmware crash removes the
+  # interface, which stops hostapd.
+  systemd.services.hostapd.wantedBy = ["sys-subsystem-net-devices-wlan\\x2dap.device"];
+
   # dnsmasq serves the AP (and lo); upstream DNS comes from NetworkManager via
   # resolvconf, so captive portals resolve through the hotel's DNS.
   services.resolved.enable = false;
