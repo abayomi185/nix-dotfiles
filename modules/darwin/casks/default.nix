@@ -22,6 +22,7 @@
   handy = import ./handy.nix;
   hex = import ./hex.nix;
   heroic = import ./heroic.nix;
+  home-assistant = import ./home-assistant.nix;
   ice = import ./ice.nix;
   iina = import ./iina.nix;
   insta360-studio = import ./insta360-studio.nix;
@@ -30,6 +31,7 @@
   kicad = import ./kicad.nix;
   logi-options-plus = import ./logi-options-plus.nix;
   macs-fan-control = import ./macs-fan-control.nix;
+  mactracker = import ./mactracker.nix;
   middleclick = import ./middleclick.nix;
   moonlight = import ./moonlight.nix;
   notion = import ./notion.nix;
@@ -51,11 +53,13 @@
   sublime-text = import ./sublime-text.nix;
   t3-code-nightly = import ./t3-code-nightly.nix;
   textream = import ./textream.nix;
+  the-unarchiver = import ./the-unarchiver.nix;
   thinkorswim = import ./thinkorswim.nix;
   virtualhere = import ./virtualhere.nix;
   whisky = import ./whisky.nix;
   windsurf = import ./windsurf.nix;
   xcodes-app = import ./xcodes-app.nix;
+  xnconvert = import ./xnconvert.nix;
   zed = import ./zed.nix;
   zen = import ./zen.nix;
   zen-twilight = import ./zen-twilight.nix;

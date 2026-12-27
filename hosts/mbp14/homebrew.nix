@@ -35,6 +35,7 @@
     outputs.darwinModules.casks.handy
     outputs.darwinModules.casks.hex
     outputs.darwinModules.casks.heroic
+    outputs.darwinModules.casks.home-assistant
     outputs.darwinModules.casks.iina
     outputs.darwinModules.casks.jlcone
     outputs.darwinModules.casks.karabiner-elements
@@ -58,18 +59,6 @@
     outputs.darwinModules.casks.thinkorswim
     outputs.darwinModules.casks.xcodes-app
     outputs.darwinModules.casks.zen
-
-    # Mas - See ../../modules/darwin/mas/default.nix
-    outputs.darwinModules.mas.coreApps
-    outputs.darwinModules.mas.networkingApps
-    (outputs.darwinModules.mas.unindexed {
-      pApps = {
-        Immich = 1613945652;
-        Overcast = 888422857;
-        Photomator = 1444636541;
-        Reeder = 1529448980;
-      };
-    })
   ];
 
   # Temporary Cask installs until moved to modules

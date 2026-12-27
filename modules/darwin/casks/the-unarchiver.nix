@@ -1,0 +1,3 @@
+{
+  homebrew.casks = ["the-unarchiver"];
+}

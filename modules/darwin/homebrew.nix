@@ -14,6 +14,5 @@
 
     # brews = [];
     # casks = [];
-    # masApps = {};
   };
 }
