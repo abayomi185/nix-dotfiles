@@ -280,7 +280,7 @@ resurrect.state_manager.set_encryption({
 	-- The plugin's own encrypt empties the saved state first, then gives up if age
 	-- prints any warning. Only replace the state once age has succeeded.
 	encrypt = function(file_path, state)
-		local tmp = file_path .. ".tmp"
+		local tmp = string.format("%s.%d.tmp", file_path, wezterm.procinfo.pid())
 		local cmd = wezterm.shell_join_args({ age, "-r", resurrect_public_key, "-o", tmp })
 		local pipe = assert(io.popen(cmd, "w"))
 		pipe:write(state)
