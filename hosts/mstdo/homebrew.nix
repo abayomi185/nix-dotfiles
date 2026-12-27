@@ -84,11 +84,9 @@
   # Temporary Cask installs until moved to modules
   homebrew.casks = [
     "audacity"
-    "bluebubbles"
     "claude"
     "claude-code@latest"
     "db-browser-for-sqlite"
-    "easyeda"
     "lunar"
     "majd/repo/ipatool"
     "openlogi"
