@@ -8,8 +8,11 @@ SSH.
 
 Agents run as `yomi`, which holds GitHub credentials only: no SOPS key, and no
 SSH key for the homelab hosts. The user has no sudo, and Docker is rootless.
-Keep it that way: the NAS trusts its NFS clients by address, and root on this VM
-could take one of theirs. Administer it as `root` over SSH.
+Administer it as `root` over SSH.
+
+The NAS trusts its NFS clients by address. Incus on yhld-serv1 drops traffic from
+any address but this VM's own, and all IPv6, so not even root here can pose as
+one of them.
 
 The VM is on the infra VLAN, which can reach every other VLAN. Agents can use any
 LAN service that has no login or a default one.

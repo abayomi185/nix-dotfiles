@@ -134,6 +134,10 @@ in
               parent = "vmbr0";
               hwaddr = guestMac;
               name = "eth0";
+              "ipv4.address" = "10.1.5.50";
+              "security.ipv4_filtering" = "true";
+              "ipv6.address" = "none";
+              "security.ipv6_filtering" = "true";
             };
             eth1 = {
               type = "nic";
@@ -306,6 +310,13 @@ in
       with subtest("a guest on the infra VLAN that is not an NFS client is refused"):
           guest("showmount -e 10.1.5.124")
           guest("! mount -t nfs 10.1.5.124:/mnt/mofp0/data/NAS-YOM /mnt")
+
+      with subtest("a guest with an IP filter cannot use an NFS client's address"):
+          guest("ip addr add 10.1.5.71/24 dev eth0")
+          guest("ping -c 2 -W 2 -I 10.1.5.50 10.1.5.124")
+          guest("! ping -c 2 -W 2 -I 10.1.5.71 10.1.5.124")
+          link_local = yhld_serv1.succeed("ip -6 -o addr show dev vmbr0 scope link").split()[3].split("/")[0]
+          guest(f"! ping -c 2 -W 2 {link_local}%eth0")
 
       with subtest("drift shows in diff and apply removes it"):
           yhld_serv1.fail("yhld-serv1-instances diff guest")

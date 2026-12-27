@@ -140,7 +140,19 @@ in {
         disk = "128GiB";
         priority = 0;
         backup = false;
-        nics = [(nic "eth0" "vmbr0" "BC:24:11:A6:E7:01")];
+        # The NAS trusts its NFS clients by address: drop anything this VM sends
+        # from another one, and all IPv6 (unused here, but it could pose as a
+        # router). Must match its reservation in hosts/firewall/dhcp.nix.
+        nics = [
+          (lib.recursiveUpdate (nic "eth0" "vmbr0" "BC:24:11:A6:E7:01") {
+            eth0 = {
+              "ipv4.address" = "10.1.5.112";
+              "security.ipv4_filtering" = "true";
+              "ipv6.address" = "none";
+              "security.ipv6_filtering" = "true";
+            };
+          })
+        ];
       }
       // {description = "Coding agents";};
 
