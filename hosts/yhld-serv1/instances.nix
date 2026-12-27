@@ -1,6 +1,6 @@
-# Guests moved over from Proxmox, applied with `yhld-serv1-instances apply` (see
-# instance-tools.nix). MACs are the Proxmox ones: every address on vmbr0 is a
-# DHCP lease keyed on MAC (hosts/firewall/dhcp.nix).
+# The Incus guests, applied with `yhld-serv1-instances apply` (see
+# instance-tools.nix). Every address on vmbr0 is a DHCP lease; the reserved
+# ones are keyed on MAC (hosts/firewall/dhcp.nix).
 {lib, ...}: let
   # NICs sort by device name, so eth0 stays the first NIC in a VM; containers
   # get the name itself.
@@ -129,6 +129,20 @@ in {
       priority = 10;
       nics = [(nic "eth0" "vmbr0" "BC:24:11:49:C2:EE")];
     };
+
+    # Coding agents (hosts/agent-host); never on Proxmox. Not exported: work is
+    # pushed to GitHub, and the VM is rebuildable from the flake.
+    agent-host =
+      vm {
+        vmid = null;
+        cpu = 8;
+        memory = "12GiB";
+        disk = "128GiB";
+        priority = 0;
+        backup = false;
+        nics = [(nic "eth0" "vmbr0" "BC:24:11:A6:E7:01")];
+      }
+      // {description = "Coding agents";};
 
     # ── Containers ────────────────────────────────────────────────────────
     # Ubuntu 20.04. Not imported yet; its rootfs is vm-602-disk-0 in the

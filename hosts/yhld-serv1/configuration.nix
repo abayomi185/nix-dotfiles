@@ -38,9 +38,9 @@ in {
   # root builds in its own session by default (`--build-host root@`): send it
   # through the daemon, so the limits here apply.
   environment.variables.NIX_REMOTE = "daemon";
-  # Guests (84G) and ARC (8G) leave ~30G of 125G: a build that outgrows its
+  # Guests (97G) and ARC (8G) leave ~17G of 125G: a build that outgrows its
   # share dies in its own cgroup, before the kernel picks a guest instead.
-  systemd.services.nix-daemon.serviceConfig.MemoryMax = "24G";
+  systemd.services.nix-daemon.serviceConfig.MemoryMax = "14G";
 
   # ── Host ────────────────────────────────────────────────────────────────
   time.timeZone = "Europe/London";
