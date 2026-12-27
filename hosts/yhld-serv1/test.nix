@@ -222,6 +222,10 @@ in
                   "umount /tmp/replica",
               )
           yhld_serv1.succeed("zfs list -H -t snapshot -o name yhlp-bulk1/replica/kubernetes | grep _daily")
+          # syncoid removes its previous snapshot on both sides.
+          for dataset in ["yhlp-fast1/kubernetes", "yhlp-bulk1/replica/kubernetes"]:
+              count = yhld_serv1.succeed(f"zfs list -H -t snapshot -o name {dataset} | grep -c @syncoid_").strip()
+              assert count == "1", f"{dataset}: {count} syncoid snapshots"
 
       with subtest("bridges hold every address before any guest exists"):
           check_host_network()

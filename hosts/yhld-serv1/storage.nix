@@ -65,6 +65,9 @@ in {
   services.syncoid = {
     enable = true;
     commands."yhlp-fast1/kubernetes".target = "yhlp-bulk1/replica/kubernetes";
+    # The module's defaults plus `destroy`. Without it syncoid can't remove its
+    # old snapshots from the copy, and only logs a warning.
+    localTargetAllow = ["change-key" "compression" "create" "destroy" "mount" "mountpoint" "receive" "rollback"];
   };
 
   # ── Maintenance ─────────────────────────────────────────────────────────
