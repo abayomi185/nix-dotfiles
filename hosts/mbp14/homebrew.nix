@@ -44,7 +44,6 @@
     outputs.darwinModules.casks.obs
     outputs.darwinModules.casks.obsidian
     outputs.darwinModules.casks.ocenaudio
-    outputs.darwinModules.casks.openscad
     outputs.darwinModules.casks.orbstack
     outputs.darwinModules.casks.orcaslicer-nightly
     outputs.darwinModules.casks.raspberry-pi-imager
