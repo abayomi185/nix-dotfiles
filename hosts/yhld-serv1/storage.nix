@@ -1,4 +1,4 @@
-# Data disks of the installed system. The rules that keep every other disk
+# Data pools of the installed system. The rules that keep every other disk
 # untouched are in storage-base.nix; the guest pool is in guest-pool.nix.
 let
   dataset = name: {
@@ -16,22 +16,12 @@ let
   };
 in {
   # ── Mounts ──────────────────────────────────────────────────────────────
-  # Same UUIDs, paths and options as the Proxmox fstab: the paths are baked
-  # into NFS exports and k8s PVs. `mobackup` is dropped (disk absent).
+  # `nofail`: without it a missing pool stops the boot in emergency mode with
+  # no SSH; with it the host comes up and the shares that need the pool refuse
+  # to start (RequiresMountsFor in shares.nix).
   fileSystems = {
-    # btrfs across three NVMe; systemd waits for all members.
-    # NOTE: `nofail` is not in the Proxmox fstab. Without it a missing member
-    # stops the boot in emergency mode with no SSH; with it the host comes up
-    # and the shares refuse to start (RequiresMountsFor in shares.nix).
-    "/mnt/mofp0" = {
-      device = "/dev/disk/by-uuid/4451c98c-4577-43ab-b4c2-59832905d010";
-      fsType = "btrfs";
-      options = ["noatime" "ssd" "discard" "space_cache=v2" "compress=zstd" "nofail"];
-    };
-
-    # ZFS. What NFS clients and k8s PVs use keeps its old path. The directories
-    # under those must be plain ones: a btrfs subvolume passes for a mounted
-    # filesystem, and NFS would serve it without the pool (shares.nix).
+    # NFS clients and k8s PVs use the first three paths, named after disks that
+    # are gone.
     "/mnt/mofp0/kubernetes" = dataset "yhlp-fast1/kubernetes";
     "/mnt/mofp0/data" = dataset "yhlp-bulk1/data";
     "/mnt/mopower/swarm-data" = dataset "yhlp-bulk1/media";
@@ -42,7 +32,8 @@ in {
 
   # ── Pools ───────────────────────────────────────────────────────────────
   # `yhlp-bulk1`: RAIDZ2 on the eight SAS drives of the external JBOD, which has
-  # its own power: switch it on before the host. `yhlp-fast1`: NVMe.
+  # its own power: switch it on before the host. `yhlp-fast1`: two
+  # mirrored pairs of 2 TB NVMe drives.
   # Every dataset in use is `mountpoint=legacy` and mounted above: as mount
   # units, their users can tell when they are missing.
   boot.zfs.extraPools = ["yhlp-bulk1" "yhlp-fast1"];
@@ -71,13 +62,6 @@ in {
   };
 
   # ── Maintenance ─────────────────────────────────────────────────────────
-  # Monthly. mofp0 has no redundancy (data profile `single`), so a scrub
-  # only detects damage; it had never been scrubbed on Proxmox.
-  services.btrfs.autoScrub = {
-    enable = true;
-    fileSystems = ["/mnt/mofp0"];
-  };
-
   # Results go to the journal and logged-in terminals.
   # TODO(D8): mail alerts need a host key in nix-secrets for msmtp.
   services.smartd = {

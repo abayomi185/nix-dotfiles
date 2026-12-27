@@ -69,21 +69,10 @@ in
         memorySize = 4096;
         emptyDiskImages = [
           8192 # vdb: pool `yhlp-gues1`
-          512 # vdc: mofp0
-          512 # vdd: pool `yhlp-bulk1`
-          512 # vde: pool `yhlp-fast1`
+          512 # vdc: pool `yhlp-bulk1`
+          512 # vdd: pool `yhlp-fast1`
         ];
-        # Same mounts as the host, except mofp0, which goes by UUID there.
-        fileSystems =
-          (import ./storage.nix).fileSystems
-          // {
-            "/mnt/mofp0" = {
-              device = "/dev/vdc";
-              fsType = "btrfs";
-              autoFormat = true;
-              options = ["nofail"];
-            };
-          };
+        fileSystems = (import ./storage.nix).fileSystems;
       };
 
       # The second test NIC stands in for the X520 port.
@@ -163,9 +152,8 @@ in
               "zpool create -o ashift=12 -O mountpoint=none -O compression=lz4 yhlp-gues1 /dev/vdb",
               "zfs create -o mountpoint=none yhlp-gues1/incus",
           )
-          yhld_serv1.wait_for_unit("mnt-mofp0.mount")
           yhld_serv1.succeed(
-              "zpool create -o ashift=12 -O mountpoint=none yhlp-fast1 /dev/vde",
+              "zpool create -o ashift=12 -O mountpoint=none yhlp-fast1 /dev/vdd",
               "zfs create -o mountpoint=legacy yhlp-fast1/kubernetes",
               "mkdir -p /mnt/mofp0/data/NAS-YOM /mnt/mopower/swarm-data /mnt/mofp0/kubernetes",
               "mount -t zfs yhlp-fast1/kubernetes /mnt/mofp0/kubernetes",
@@ -189,7 +177,7 @@ in
 
       with subtest("the HDD pool turns up after boot"):
           yhld_serv1.succeed(
-              "zpool create -o ashift=12 -O mountpoint=none yhlp-bulk1 /dev/vdd",
+              "zpool create -o ashift=12 -O mountpoint=none yhlp-bulk1 /dev/vdc",
               "for name in data media backups games timemachine; do zfs create -o mountpoint=legacy yhlp-bulk1/$name; done",
               "zfs create -o mountpoint=none -o readonly=on yhlp-bulk1/replica",
               "mount -t zfs yhlp-bulk1/data /mnt/mofp0/data",
@@ -331,7 +319,7 @@ in
       with subtest("after a reboot: preseed, addresses, guest autostart"):
           yhld_serv1.wait_for_unit("incus-preseed.service")
           check_host_network()
-          yhld_serv1.succeed("systemctl show -P After incus.service | grep -F mnt-mofp0.mount | grep -F nfs-server.service")
+          yhld_serv1.succeed("systemctl show -P After incus.service | grep -F nfs-server.service")
           wait_for_guest()
 
       with subtest("the hardware report runs and finds nothing unsafe"):
