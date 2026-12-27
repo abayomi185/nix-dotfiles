@@ -11,4 +11,7 @@
 
   # Individual apps
   overcast = import ./overcast.nix;
+
+  # Parameterised
+  unindexed = import ./unindexed.nix;
 }

@@ -36,6 +36,27 @@
     outputs.darwinModules.casks.t3-code-nightly
     outputs.darwinModules.casks.xcodes-app
     outputs.darwinModules.casks.zen
+
+    # Mas - See ../../modules/darwin/mas/default.nix
+    outputs.darwinModules.mas.coreApps
+    outputs.darwinModules.mas.devApps
+    outputs.darwinModules.mas.networkingApps
+    outputs.darwinModules.mas.otherApps
+    outputs.darwinModules.mas.productivityApps
+    outputs.darwinModules.mas.socialApps
+    outputs.darwinModules.mas.utilitiesApps
+    (outputs.darwinModules.mas.unindexed {
+      pApps = {
+        AppleRemoteDesktop = 409907375;
+        Astrysk = 6450632377;
+        Duolingo = 570060128;
+        KitForAffinity = 1479290703;
+        LogicPro = 634148309;
+        Overcast = 888422857;
+        PixelmatorPro = 6746662575;
+        Reeder = 1529448980;
+      };
+    })
   ];
 
   homebrew.brews = [
@@ -95,6 +116,37 @@
     "wezterm"
   ];
 
+  # NOTE: cleanup also uninstalls App Store apps that are not declared
+  homebrew.masApps = {
+    "5GUIs" = 1534164621;
+    Accelerate = 1459809092;
+    AdGuardForSafari = 1440147259;
+    BetterJSON = 1511935951;
+    Bitwarden = 1352778147;
+    BlackmagicDiskSpeedTest = 425264550;
+    Cuprum = 1088670425;
+    DevCleaner = 1388020431;
+    Discovery = 1381004916;
+    Downlink = 1454269192;
+    GarageBand = 682658836;
+    Goodnotes = 1444383602;
+    HiddenBar = 1452453066;
+    Hype4 = 1460330618;
+    iMovie = 408981434;
+    JSONPeep = 1458969831;
+    MQTTExplorer = 1455214828;
+    NetSpot = 514951692;
+    SanFransymbols = 1504761986;
+    SkySafari6 = 1360338598;
+    Telegram = 747648890;
+    TestFlight = 899247664;
+    TheUnarchiver = 425424353;
+    Userscripts = 1463298887;
+    Vimari = 1480933944;
+    WiFiExplorerLite = 1408727408;
+    XnConvert = 436203431;
+  };
+
   nix-homebrew = {
     enable = true;
     enableRosetta = true;
@@ -105,6 +157,5 @@
     };
   };
 
-  # NOTE: declaring any masApps makes cleanup uninstall undeclared App Store apps
   homebrew.onActivation.cleanup = "uninstall";
 }

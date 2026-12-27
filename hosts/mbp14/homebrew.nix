@@ -62,6 +62,14 @@
     # Mas - See ../../modules/darwin/mas/default.nix
     outputs.darwinModules.mas.coreApps
     outputs.darwinModules.mas.networkingApps
+    (outputs.darwinModules.mas.unindexed {
+      pApps = {
+        Immich = 1613945652;
+        Overcast = 888422857;
+        Photomator = 1444636541;
+        Reeder = 1529448980;
+      };
+    })
   ];
 
   # Temporary Cask installs until moved to modules
