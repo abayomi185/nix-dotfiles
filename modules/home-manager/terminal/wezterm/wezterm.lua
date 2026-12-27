@@ -248,10 +248,20 @@ config.keys = {
 -- Keep session data outside the plugin checkout so plugin updates cannot move or remove it.
 resurrect.state_manager.change_state_save_dir(resurrect_state_dir)
 
-resurrect.state_manager.periodic_save({
-	interval_seconds = 300,
-	save_workspaces = true,
-})
+-- Newer WezTerm builds never fire timers set while the config loads, so start
+-- auto-saving from an event. It fires per window and again after each reload,
+-- which stops the old timer.
+local auto_saving = false
+wezterm.on("window-config-reloaded", function()
+	if auto_saving then
+		return
+	end
+	auto_saving = true
+	resurrect.state_manager.periodic_save({
+		interval_seconds = 300,
+		save_workspaces = true,
+	})
+end)
 
 wezterm.on("resurrect.state_manager.periodic_save.finished", function(opts)
 	if opts.save_workspaces then
@@ -261,11 +271,22 @@ end)
 
 resurrect.state_manager.set_max_nlines(50000)
 
+local age = get_age_path(wezterm.home_dir:match("([^/]+)$"))
 resurrect.state_manager.set_encryption({
 	enable = true,
-	method = get_age_path(wezterm.home_dir:match("([^/]+)$")),
+	method = age,
 	private_key = wezterm.home_dir .. "/.config/wezterm/resurrect_secret.txt",
 	public_key = resurrect_public_key,
+	-- The plugin's own encrypt empties the saved state first, then gives up if age
+	-- prints any warning. Only replace the state once age has succeeded.
+	encrypt = function(file_path, state)
+		local tmp = string.format("%s.%d.tmp", file_path, wezterm.procinfo.pid())
+		local cmd = wezterm.shell_join_args({ age, "-r", resurrect_public_key, "-o", tmp })
+		local pipe = assert(io.popen(cmd, "w"))
+		assert(pipe:write(state))
+		assert(pipe:close(), "age failed")
+		assert(os.rename(tmp, file_path))
+	end,
 })
 
 wezterm.on("gui-startup", resurrect.state_manager.resurrect_on_gui_startup)
