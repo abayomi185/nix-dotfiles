@@ -24,8 +24,6 @@ yabai -m rule --add app="^TeamViewer$" sticky=off manage=off
 yabai -m rule --add app="^Archive Utility$" manage=off
 yabai -m rule --add app="^App Store$" manage=off
 yabai -m rule --add app="^Sublime Text$" manage=off
-yabai -m rule --add app="^Affinity Designer$" manage=off
-yabai -m rule --add app="^Affinity Photo$" manage=off
 yabai -m rule --add app="^Final Cut Pro$" manage=off
 yabai -m rule --add app="^DaVinci Resolve$" manage=off
 yabai -m rule --add app="^Autodek Fusion$" manage=off

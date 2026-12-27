@@ -14,5 +14,5 @@
   sdl2 = import ./sdl2.nix;
 
   # Default brews that don't fit into a specific group
-  homebrew.brews = ["mas" "python@3.12"];
+  homebrew.brews = ["python@3.12"];
 }

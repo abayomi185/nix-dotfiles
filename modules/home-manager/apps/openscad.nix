@@ -1,3 +1,3 @@
 {pkgs, ...}: {
-  home.packages = with pkgs; [openscad];
+  home.packages = with pkgs; [openscad-unstable];
 }

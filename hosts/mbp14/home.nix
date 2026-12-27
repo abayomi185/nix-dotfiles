@@ -18,7 +18,7 @@ in {
     outputs.homeManagerModules.apps.k9s
     outputs.homeManagerModules.apps.karabiner-elements
     outputs.homeManagerModules.apps.neovim-unstable
-    # outputs.homeManagerModules.apps.openscad
+    outputs.homeManagerModules.apps.openscad
     outputs.homeManagerModules.apps.ripgrep
     outputs.homeManagerModules.apps.tree
     outputs.homeManagerModules.apps.vscode
