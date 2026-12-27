@@ -32,8 +32,7 @@ in {
 
   # ── Pools ───────────────────────────────────────────────────────────────
   # `yhlp-bulk1`: RAIDZ2 on the eight SAS drives of the external JBOD, which has
-  # its own power: switch it on before the host. `yhlp-fast1`: two
-  # mirrored pairs of 2 TB NVMe drives.
+  # its own power: switch it on before the host. `yhlp-fast1`: NVMe.
   # Every dataset in use is `mountpoint=legacy` and mounted above: as mount
   # units, their users can tell when they are missing.
   boot.zfs.extraPools = ["yhlp-bulk1" "yhlp-fast1"];
