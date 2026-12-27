@@ -1,8 +1,8 @@
 # Data disks of the installed system. The rules that keep every other disk
 # untouched are in storage-base.nix; the guest pool is in guest-pool.nix.
 let
-  bulk = dataset: {
-    device = "yhlp-bulk1/${dataset}";
+  dataset = name: {
+    device = name;
     fsType = "zfs";
     options = ["nofail"];
   };
@@ -29,34 +29,42 @@ in {
       options = ["noatime" "ssd" "discard" "space_cache=v2" "compress=zstd" "nofail"];
     };
 
-    # The HDD pool. `data` and `media` keep the paths NFS clients and k8s PVs use. The
-    # directories under them must be plain ones: a btrfs subvolume passes for
-    # a mounted filesystem, and NFS would serve it without the JBOD
-    # (shares.nix).
-    "/mnt/mofp0/data" = bulk "data";
-    "/mnt/mopower/swarm-data" = bulk "media";
-    "/mnt/yhlp-bulk1/backups" = bulk "backups";
-    "/mnt/yhlp-bulk1/games" = bulk "games";
-    "/mnt/yhlp-bulk1/timemachine" = bulk "timemachine";
+    # ZFS. What NFS clients and k8s PVs use keeps its old path. The directories
+    # under those must be plain ones: a btrfs subvolume passes for a mounted
+    # filesystem, and NFS would serve it without the pool (shares.nix).
+    "/mnt/mofp0/kubernetes" = dataset "yhlp-fast1/kubernetes";
+    "/mnt/mofp0/data" = dataset "yhlp-bulk1/data";
+    "/mnt/mopower/swarm-data" = dataset "yhlp-bulk1/media";
+    "/mnt/yhlp-bulk1/backups" = dataset "yhlp-bulk1/backups";
+    "/mnt/yhlp-bulk1/games" = dataset "yhlp-bulk1/games";
+    "/mnt/yhlp-bulk1/timemachine" = dataset "yhlp-bulk1/timemachine";
   };
 
-  # ── HDD pool ────────────────────────────────────────────────────────────
-  # RAIDZ2 on the eight SAS drives of the external JBOD, which has its own
-  # power: switch it on before the host. Every dataset is `mountpoint=legacy`
-  # and mounted above: as mount units, their users can tell when they are
-  # missing.
-  boot.zfs.extraPools = ["yhlp-bulk1"];
+  # ── Pools ───────────────────────────────────────────────────────────────
+  # `yhlp-bulk1`: RAIDZ2 on the eight SAS drives of the external JBOD, which has
+  # its own power: switch it on before the host. `yhlp-fast1`: NVMe.
+  # Every dataset in use is `mountpoint=legacy` and mounted above: as mount
+  # units, their users can tell when they are missing.
+  boot.zfs.extraPools = ["yhlp-bulk1" "yhlp-fast1"];
 
   # Not `timemachine`: it keeps its own history, and snapshots would count
   # against its quota.
   services.sanoid = {
     enable = true;
     datasets = {
+      "yhlp-fast1/kubernetes" = keepDaily 7 // {hourly = 24;};
+      "yhlp-bulk1/replica/kubernetes" = keepDaily 30 // {autosnap = false;};
       "yhlp-bulk1/data" = keepDaily 30;
       "yhlp-bulk1/backups" = keepDaily 30;
       "yhlp-bulk1/games" = keepDaily 7;
       "yhlp-bulk1/media" = keepDaily 7;
     };
+  };
+
+  # Hourly copy of the snapshots to the HDD pool.
+  services.syncoid = {
+    enable = true;
+    commands."yhlp-fast1/kubernetes".target = "yhlp-bulk1/replica/kubernetes";
   };
 
   # ── Maintenance ─────────────────────────────────────────────────────────

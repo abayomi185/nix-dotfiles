@@ -27,8 +27,9 @@
   sharedDataDir = "/mnt/mofp0/data";
   nasYomDir = "/mnt/mofp0/data/NAS-YOM";
   nasYomFtpDir = "/mnt/mofp0/data/NAS-YOM/FTP";
-  kubernetesConfigsDir = "/mnt/mofp0/kubernetes/home-cluster/configs";
-  kubernetesDataDir = "/mnt/mofp0/kubernetes/home-cluster/data";
+  kubernetesDir = "/mnt/mofp0/kubernetes";
+  kubernetesConfigsDir = "${kubernetesDir}/home-cluster/configs";
+  kubernetesDataDir = "${kubernetesDir}/home-cluster/data";
   gamesDir = "/mnt/yhlp-bulk1/games";
   swarmDataDir = "/mnt/mopower/swarm-data";
   jellyfinDir = "/mnt/mopower/swarm-data/jellyfin";
@@ -108,12 +109,13 @@ in {
   };
 
   systemd.services = {
-    # Most k8s apps only need the exports on mofp0, so NFS starts without the
-    # JBOD: its exports are only served while they are mounted (`mountpoint`).
+    # Most k8s apps only need the exports on the NVMe pool, so NFS starts
+    # without the JBOD. Exports are only served while their pool is mounted
+    # (`mountpoint`).
     # A JBOD lost at runtime is different: I/O on the pool hangs, and can tie up
     # every nfsd thread, until it is back.
     nfs-server = {
-      unitConfig.RequiresMountsFor = "/mnt/mofp0";
+      unitConfig.RequiresMountsFor = kubernetesDir;
       after = map (dir: "${utils.escapeSystemdPath dir}.mount") [sharedDataDir swarmDataDir];
     };
     samba-smbd =
@@ -174,8 +176,8 @@ in {
     exports = ''
       ${mkNfsExport swarmDataDir k3sClients ",mountpoint"}
       ${mkNfsExport nasYomDir (k3sClients ++ [videoRecorderIp]) ",mountpoint=${sharedDataDir}"}
-      ${mkNfsExport kubernetesConfigsDir k3sClients ""}
-      ${mkNfsExport kubernetesDataDir k3sClients ""}
+      ${mkNfsExport kubernetesConfigsDir k3sClients ",mountpoint=${kubernetesDir}"}
+      ${mkNfsExport kubernetesDataDir k3sClients ",mountpoint=${kubernetesDir}"}
     '';
   };
 

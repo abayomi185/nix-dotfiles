@@ -124,7 +124,7 @@
 
       section "Disks"
       lsblk -o NAME,TRAN,RO,SIZE,MODEL,FSTYPE,MOUNTPOINTS | indent
-      for mount in /mnt/mofp0 /mnt/mofp0/data /mnt/mopower/swarm-data /mnt/yhlp-bulk1/{backups,games,timemachine}; do
+      for mount in /mnt/mofp0 /mnt/mofp0/{kubernetes,data} /mnt/mopower/swarm-data /mnt/yhlp-bulk1/{backups,games,timemachine}; do
         if findmnt -rn "$mount" >/dev/null; then
           ok "$mount mounted"
         else
