@@ -26,5 +26,8 @@ inputs.nixpkgs-stable.lib.nixosSystem {
     ./instance-tools.nix
     ./instances.nix
     ./backups.nix
+
+    # Deploys other hosts from main
+    ./auto-deploy.nix
   ];
 }
