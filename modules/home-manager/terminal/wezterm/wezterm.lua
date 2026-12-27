@@ -2,7 +2,8 @@
 local wezterm = require("wezterm")
 
 -- Other Wezterm plugins
-local resurrect = wezterm.plugin.require("https://github.com/MLFlexer/resurrect.wezterm")
+-- Fork: upstream is archived and crashes when saving a tab with a 2x2 pane grid
+local resurrect = wezterm.plugin.require("https://github.com/abayomi185/resurrect.wezterm")
 local workspace_switcher = wezterm.plugin.require("https://github.com/MLFlexer/smart_workspace_switcher.wezterm")
 local toggle_terminal = wezterm.plugin.require("https://github.com/zsh-sage/toggle_terminal.wez")
 local modal = wezterm.plugin.require("https://github.com/MLFlexer/modal.wezterm")
@@ -248,26 +249,18 @@ config.keys = {
 -- Keep session data outside the plugin checkout so plugin updates cannot move or remove it.
 resurrect.state_manager.change_state_save_dir(resurrect_state_dir)
 
--- Newer WezTerm builds never fire timers set while the config loads, so start
--- auto-saving from an event. It fires per window and again after each reload,
--- which stops the old timer.
-local auto_saving = false
-wezterm.on("window-config-reloaded", function()
-	if auto_saving then
-		return
-	end
-	auto_saving = true
-	resurrect.state_manager.periodic_save({
-		interval_seconds = 300,
-		save_workspaces = true,
-	})
-end)
-
-wezterm.on("resurrect.state_manager.periodic_save.finished", function(opts)
-	if opts.save_workspaces then
-		resurrect.state_manager.write_current_state(wezterm.mux.get_active_workspace(), "workspace")
-	end
-end)
+-- The plugin's periodic_save silently stops for good after one failed save, e.g.
+-- while a pane runs top.
+local function auto_save()
+	wezterm.time.call_after(300, function()
+		local ok, err = pcall(save_current_workspace)
+		if not ok then
+			wezterm.log_error("Layout not saved: " .. tostring(err))
+		end
+		auto_save()
+	end)
+end
+auto_save()
 
 resurrect.state_manager.set_max_nlines(50000)
 
