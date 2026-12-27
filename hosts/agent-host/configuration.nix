@@ -56,8 +56,8 @@ in {
   };
   users.users.root.openssh.authorizedKeys.keys = authorizedKeys;
 
-  # Agents run as this user. NOTE: keep it out of `wheel` and `docker`. The NAS
-  # trusts its NFS clients by address, and root here could take one of theirs.
+  # Agents run as this user. NOTE: keep it out of `wheel` and `docker`, which
+  # is root.
   users.users.yomi = {
     isNormalUser = true;
     shell = pkgs.zsh;

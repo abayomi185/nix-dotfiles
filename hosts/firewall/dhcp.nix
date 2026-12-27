@@ -61,6 +61,7 @@
         "bc:24:11:8b:0c:40,knode4,10.1.5.74"
         "bc:24:11:76:ba:30,knode6,10.1.5.76"
         "bc:24:11:49:c2:ee,video-recorder,10.1.5.105"
+        "bc:24:11:a6:e7:01,agent-host,10.1.5.112" # Incus drops any other address (hosts/yhld-serv1/instances.nix)
         "ba:63:03:3d:db:ed,network-share,10.1.5.124" # Keeps .124 out of the pool; yhld-serv1 holds it statically
         # IoT / VLAN 50 (10.1.50.0/24)
         "80:9d:65:5e:3a:34,x2d,10.1.50.114" # Static name: device has no friendly hostname
