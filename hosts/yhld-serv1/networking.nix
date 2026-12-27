@@ -6,7 +6,8 @@
 #   vmbr0    10.1.5.12/24   X520 port 2 (by MAC)   infra VLAN, all guests
 #   vmbr2    10.0.7.1/24    none                   cluster network (k8s, NFS)
 #
-# Guests are bridged at layer 2 and never routed or filtered by the host.
+# Guests are bridged at layer 2 and never routed by the host. Only
+# agent-host is filtered (instances.nix).
 {
   networking = {
     hostName = "yhld-serv1";
