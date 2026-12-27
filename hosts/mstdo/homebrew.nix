@@ -12,10 +12,14 @@
 
     # Casks - See ../../modules/darwin/casks/default.nix
     outputs.darwinModules.casks.affinity
+    outputs.darwinModules.casks.audacity
     outputs.darwinModules.casks.autodesk-fusion
     outputs.darwinModules.casks.calibre
     outputs.darwinModules.casks.chatgpt
+    outputs.darwinModules.casks.claude
+    outputs.darwinModules.casks.claude-code
     outputs.darwinModules.casks.coconutbattery
+    outputs.darwinModules.casks.db-browser-for-sqlite
     outputs.darwinModules.casks.etcher
     outputs.darwinModules.casks.firefox
     outputs.darwinModules.casks.freecad
@@ -23,20 +27,26 @@
     outputs.darwinModules.casks.handy
     outputs.darwinModules.casks.home-assistant
     outputs.darwinModules.casks.iina
+    outputs.darwinModules.casks.ipatool
     outputs.darwinModules.casks.karabiner-elements
     outputs.darwinModules.casks.kicad
+    outputs.darwinModules.casks.lunar
     outputs.darwinModules.casks.macs-fan-control
     outputs.darwinModules.casks.mactracker
     outputs.darwinModules.casks.obs
     outputs.darwinModules.casks.obsidian
     outputs.darwinModules.casks.ocenaudio
+    outputs.darwinModules.casks.openlogi
     outputs.darwinModules.casks.orbstack
     outputs.darwinModules.casks.orcaslicer-nightly
     outputs.darwinModules.casks.raycast
     outputs.darwinModules.casks.spotify
+    outputs.darwinModules.casks.stats
     outputs.darwinModules.casks.sublime-text
     outputs.darwinModules.casks.t3-code-nightly
     outputs.darwinModules.casks.the-unarchiver
+    outputs.darwinModules.casks.timemachineeditor
+    outputs.darwinModules.casks.wezterm
     outputs.darwinModules.casks.xcodes-app
     outputs.darwinModules.casks.xnconvert
     outputs.darwinModules.casks.zen
@@ -82,20 +92,6 @@
     "wireshark"
     "yt-dlp"
     "zig"
-  ];
-
-  # Temporary Cask installs until moved to modules
-  homebrew.casks = [
-    "audacity"
-    "claude"
-    "claude-code@latest"
-    "db-browser-for-sqlite"
-    "lunar"
-    "majd/repo/ipatool"
-    "openlogi"
-    "stats"
-    "timemachineeditor"
-    "wezterm"
   ];
 
   nix-homebrew = {
