@@ -73,7 +73,6 @@
   thinkorswim = import ./thinkorswim.nix;
   timemachineeditor = import ./timemachineeditor.nix;
   virtualhere = import ./virtualhere.nix;
-  wezterm = import ./wezterm.nix;
   whisky = import ./whisky.nix;
   windsurf = import ./windsurf.nix;
   xcodes-app = import ./xcodes-app.nix;

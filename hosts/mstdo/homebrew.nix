@@ -46,7 +46,6 @@
     outputs.darwinModules.casks.t3-code-nightly
     outputs.darwinModules.casks.the-unarchiver
     outputs.darwinModules.casks.timemachineeditor
-    outputs.darwinModules.casks.wezterm
     outputs.darwinModules.casks.xcodes-app
     outputs.darwinModules.casks.xnconvert
     outputs.darwinModules.casks.zen
