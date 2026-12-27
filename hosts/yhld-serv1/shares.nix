@@ -4,6 +4,7 @@
 {
   config,
   lib,
+  utils,
   ...
 }: let
   # NFS clients, with root access: name hosts on the infra VLAN, never the
@@ -28,8 +29,7 @@
   nasYomFtpDir = "/mnt/mofp0/data/NAS-YOM/FTP";
   kubernetesConfigsDir = "/mnt/mofp0/kubernetes/home-cluster/configs";
   kubernetesDataDir = "/mnt/mofp0/kubernetes/home-cluster/data";
-  swarmConfigDir = "/mnt/mospeed/swarm-config";
-  gamesDir = "/mnt/mospeed/Games";
+  gamesDir = "/mnt/yhlp-bulk1/games";
   swarmDataDir = "/mnt/mopower/swarm-data";
   jellyfinDir = "/mnt/mopower/swarm-data/jellyfin";
 
@@ -57,9 +57,7 @@
   );
 
   # Never serve the empty mountpoints on the boot disk if a data disk is missing.
-  dataDisks = ["/mnt/mofp0" "/mnt/mospeed" "/mnt/mopower"];
-  needsDataDisks.unitConfig.RequiresMountsFor = dataDisks;
-  needsBulkPool.unitConfig.RequiresMountsFor = dataDisks ++ [sharedDataDir timeMachineDir];
+  needsBulkPool.unitConfig.RequiresMountsFor = [sharedDataDir swarmDataDir gamesDir timeMachineDir];
 
   # NFS: rpcbind, nfsd, statd, lockd, mountd. The cluster network (vmbr2)
   # only needs these.
@@ -110,11 +108,14 @@ in {
   };
 
   systemd.services = {
-    # k8s runs off the other exports, so NFS starts without the JBOD: NAS-YOM
-    # is only exported while its pool is mounted (`mountpoint=`). A JBOD lost
-    # at runtime is different: I/O on the pool hangs, and can tie up every nfsd
-    # thread, until it is back.
-    nfs-server = needsDataDisks // {after = ["mnt-mofp0-data.mount"];};
+    # Most k8s apps only need the exports on mofp0, so NFS starts without the
+    # JBOD: its exports are only served while they are mounted (`mountpoint`).
+    # A JBOD lost at runtime is different: I/O on the pool hangs, and can tie up
+    # every nfsd thread, until it is back.
+    nfs-server = {
+      unitConfig.RequiresMountsFor = "/mnt/mofp0";
+      after = map (dir: "${utils.escapeSystemdPath dir}.mount") [sharedDataDir swarmDataDir];
+    };
     samba-smbd =
       needsBulkPool
       // {
@@ -171,8 +172,7 @@ in {
     lockdPort = 4001;
     mountdPort = 4002;
     exports = ''
-      ${mkNfsExport swarmConfigDir k3sClients ""}
-      ${mkNfsExport swarmDataDir k3sClients ""}
+      ${mkNfsExport swarmDataDir k3sClients ",mountpoint"}
       ${mkNfsExport nasYomDir (k3sClients ++ [videoRecorderIp]) ",mountpoint=${sharedDataDir}"}
       ${mkNfsExport kubernetesConfigsDir k3sClients ""}
       ${mkNfsExport kubernetesDataDir k3sClients ""}
