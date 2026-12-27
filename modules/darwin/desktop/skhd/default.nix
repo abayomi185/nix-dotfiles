@@ -25,6 +25,7 @@ in {
     KeepAlive = true;
     ProcessType = "Interactive";
     EnvironmentVariables = {
+      SHELL = "/bin/bash"; # Runs the bindings; zsh would reset PATH in /etc/zshenv
       PATH = "/usr/local/libexec:/opt/homebrew/bin:${config.environment.systemPath}";
     };
   };
