@@ -50,7 +50,6 @@
     outputs.darwinModules.casks.raspberry-pi-imager
     outputs.darwinModules.casks.raycast
     outputs.darwinModules.casks.scroll-reverser
-    outputs.darwinModules.casks.serif-apps
     outputs.darwinModules.casks.solidcraft
     outputs.darwinModules.casks.spotify
     outputs.darwinModules.casks.steam
@@ -72,7 +71,6 @@
     "diffusionbee"
     "propresenter"
     "handbrake-app"
-    "mu-editor"
     "stremio"
     "losslesscut"
     "protonvpn"

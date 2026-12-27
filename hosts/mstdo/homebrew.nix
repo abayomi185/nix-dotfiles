@@ -24,7 +24,6 @@
     outputs.darwinModules.casks.obsidian
     outputs.darwinModules.casks.orcaslicer-nightly
     outputs.darwinModules.casks.raycast
-    outputs.darwinModules.casks.serif-apps
     outputs.darwinModules.casks.spotify
     outputs.darwinModules.casks.sublime-text
     outputs.darwinModules.casks.t3-code-nightly
