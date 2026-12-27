@@ -71,6 +71,7 @@ in
           8192 # vdb: pool `yhlp-gues1`
           512 # vdc: mofp0
           512 # vdd: pool `yhlp-bulk1`
+          512 # vde: pool `yhlp-fast1`
         ];
         # Same mounts as the host, except mofp0, which goes by UUID there.
         fileSystems =
@@ -164,8 +165,11 @@ in
           )
           yhld_serv1.wait_for_unit("mnt-mofp0.mount")
           yhld_serv1.succeed(
-              "mkdir -p /mnt/mofp0/data/NAS-YOM /mnt/mopower/swarm-data"
-              " /mnt/mofp0/kubernetes/home-cluster/configs /mnt/mofp0/kubernetes/home-cluster/data"
+              "zpool create -o ashift=12 -O mountpoint=none yhlp-fast1 /dev/vde",
+              "zfs create -o mountpoint=legacy yhlp-fast1/kubernetes",
+              "mkdir -p /mnt/mofp0/data/NAS-YOM /mnt/mopower/swarm-data /mnt/mofp0/kubernetes",
+              "mount -t zfs yhlp-fast1/kubernetes /mnt/mofp0/kubernetes",
+              "mkdir -p /mnt/mofp0/kubernetes/home-cluster/configs /mnt/mofp0/kubernetes/home-cluster/data",
           )
           yhld_serv1.shutdown()
 
@@ -187,6 +191,7 @@ in
           yhld_serv1.succeed(
               "zpool create -o ashift=12 -O mountpoint=none yhlp-bulk1 /dev/vdd",
               "for name in data media backups games timemachine; do zfs create -o mountpoint=legacy yhlp-bulk1/$name; done",
+              "zfs create -o mountpoint=none -o readonly=on yhlp-bulk1/replica",
               "mount -t zfs yhlp-bulk1/data /mnt/mofp0/data",
               "mkdir /mnt/mofp0/data/NAS-YOM",
               "umount /mnt/mofp0/data",
@@ -203,6 +208,24 @@ in
           for dataset in ["backups", "data", "games", "media"]:
               yhld_serv1.wait_until_succeeds(f"zfs list -H -t snapshot -o name yhlp-bulk1/{dataset} | grep _daily", timeout=60)
           yhld_serv1.fail("zfs list -H -t snapshot -o name yhlp-bulk1/timemachine | grep _daily")
+
+      with subtest("k8s data is snapshotted and copied to the HDD pool"):
+          yhld_serv1.wait_until_succeeds("zfs list -H -t snapshot -o name yhlp-fast1/kubernetes | grep _daily", timeout=60)
+          yhld_serv1.succeed("mkdir /tmp/replica")
+          # A full copy, then an incremental one.
+          for name in ["first", "second"]:
+              yhld_serv1.succeed(f"touch /mnt/mofp0/kubernetes/{name}", "systemctl start syncoid-yhlp-fast1-kubernetes.service")
+              yhld_serv1.wait_until_succeeds("! systemctl is-active syncoid-yhlp-fast1-kubernetes.service", timeout=60)
+              yhld_serv1.succeed(
+                  "mount -t zfs -o ro,zfsutil yhlp-bulk1/replica/kubernetes /tmp/replica",
+                  f"test -e /tmp/replica/{name}",
+                  "umount /tmp/replica",
+              )
+          yhld_serv1.succeed("zfs list -H -t snapshot -o name yhlp-bulk1/replica/kubernetes | grep _daily")
+          # syncoid removes its previous snapshot on both sides.
+          for dataset in ["yhlp-fast1/kubernetes", "yhlp-bulk1/replica/kubernetes"]:
+              count = yhld_serv1.succeed(f"zfs list -H -t snapshot -o name {dataset} | grep -c @syncoid_").strip()
+              assert count == "1", f"{dataset}: {count} syncoid snapshots"
 
       with subtest("bridges hold every address before any guest exists"):
           check_host_network()
