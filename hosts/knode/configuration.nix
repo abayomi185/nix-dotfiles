@@ -37,6 +37,14 @@ in {
     options = "--delete-older-than 30d";
   };
 
+  # Log crashes but never write the core: a crashing container (e.g. headless
+  # Chrome) can dump ~30 GB and put the node under DiskPressure. Both are
+  # needed; with Storage=none alone the core still goes to disk for processing.
+  systemd.coredump.settings.Coredump = {
+    Storage = "none";
+    ProcessSizeMax = 0;
+  };
+
   boot.loader.grub = {
     efiSupport = true;
     efiInstallAsRemovable = true;
