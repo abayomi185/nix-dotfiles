@@ -283,7 +283,7 @@ resurrect.state_manager.set_encryption({
 		local tmp = string.format("%s.%d.tmp", file_path, wezterm.procinfo.pid())
 		local cmd = wezterm.shell_join_args({ age, "-r", resurrect_public_key, "-o", tmp })
 		local pipe = assert(io.popen(cmd, "w"))
-		pipe:write(state)
+		assert(pipe:write(state))
 		assert(pipe:close(), "age failed")
 		assert(os.rename(tmp, file_path))
 	end,
