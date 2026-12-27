@@ -328,6 +328,9 @@
       video-recorder = import ./hosts/video-recorder/default.nix {
         inherit inputs outputs;
       };
+      agent-host = import ./hosts/agent-host/default.nix {
+        inherit inputs outputs;
+      };
 
       yhld-vpsr1 = import ./hosts/yhld-vpsr1/default.nix {
         inherit inputs outputs;
