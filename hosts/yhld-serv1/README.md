@@ -69,6 +69,16 @@ Before the first boot:
   to nix-secrets and `sops updatekeys`. Otherwise the share passwords can't be
   decrypted and `nas-passwords.service` fails.
 
+The guests survive on `yhlp-fast1/incus`, but the new Incus doesn't know them,
+and its preseed fails because that dataset isn't empty. After the first boot:
+
+```sh
+incus profile create vm   # guests refer to it; the preseed fills it in
+incus admin recover       # pool `fast1`, driver `zfs`, source `yhlp-fast1/incus`
+systemctl restart incus-preseed
+yhld-serv1-instances apply && incus start --all
+```
+
 Firmware NVRAM is never written: put the new disk's `UEFI OS` entry first with
 `efibootmgr -o` (`yhld-serv1-check` shows which entry is which).
 
