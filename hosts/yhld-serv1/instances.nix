@@ -75,7 +75,6 @@ in {
   # Ordering only: a missing data disk delays the guests, it does not keep
   # them down.
   systemd.services.incus.after = [
-    "mnt-mofp0.mount"
     "nfs-server.service"
   ];
 
