@@ -18,7 +18,7 @@
     root = {
       type = "disk";
       path = "/";
-      pool = "default";
+      pool = "fast1";
       inherit size;
     };
   };

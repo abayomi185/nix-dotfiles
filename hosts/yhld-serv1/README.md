@@ -16,10 +16,10 @@ Live since 2026-12-04, booting from the Kingston NVMe.
 | `networking.nix` | `vmbr0` (10.1.5.12, X520 by MAC), `vmbr2` (10.0.7.1), firewall backend |
 | `gpu.nix` | RTX 3090 bound to vfio-pci for a later GPU VM; no host GPU driver |
 | `check.nix` | `yhld-serv1-check`, a read-only hardware and state report |
-| `disko-config.nix` | Kingston: ESP, ext4 root, ZFS pool `yhlp-gues1` |
+| `disko-config.nix` | Kingston: ESP, ext4 root |
 | `storage-base.nix` | ZFS imports only named pools, ARC cap |
-| `guest-pool.nix` | imports `yhlp-gues1`, Incus pool on `yhlp-gues1/incus`, ZFS scrub |
-| `storage.nix` | NVMe pool `yhlp-fast1` (k8s app data) with hourly copies on the HDD pool, HDD pool `yhlp-bulk1` (JBOD: NAS data, media, games, Time Machine, backups) and its daily snapshots, smartd |
+| `guest-pool.nix` | Incus pool `fast1` on `yhlp-fast1/incus`, ZFS scrub |
+| `storage.nix` | NVMe pool `yhlp-fast1` (k8s app data, guests) with hourly copies of the k8s data on the HDD pool, HDD pool `yhlp-bulk1` (JBOD: NAS data, media, games, Time Machine, backups) and its daily snapshots, smartd |
 | `shares.nix` | NFS, SMB/Time Machine, FTP; addresses 10.1.5.124 and 10.0.7.202; SMB deletes (except Time Machine) stay in `.recycle` for 120 days |
 | `nas-credentials.nix` | share passwords (sambayom, ftpyom) from nix-secrets |
 | `incus.nix` | Incus, UI on `10.1.5.12:8443`, profiles `default` and `vm` |
@@ -68,8 +68,6 @@ Before the first boot:
   `etc/ssh/ssh_host_ed25519_key{,.pub}`), or add the new key's age recipient
   to nix-secrets and `sops updatekeys`. Otherwise the share passwords can't be
   decrypted and `nas-passwords.service` fails.
-- `umount -R /mnt && zpool export yhlp-gues1`: the first boot refuses a pool
-  last imported under the installer's host ID.
 
 Firmware NVRAM is never written: put the new disk's `UEFI OS` entry first with
 `efibootmgr -o` (`yhld-serv1-check` shows which entry is which).

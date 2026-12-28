@@ -68,9 +68,8 @@ in
         cores = 4;
         memorySize = 4096;
         emptyDiskImages = [
-          8192 # vdb: pool `yhlp-gues1`
+          8192 # vdb: pool `yhlp-fast1`
           512 # vdc: pool `yhlp-bulk1`
-          512 # vdd: pool `yhlp-fast1`
         ];
         fileSystems = (import ./storage.nix).fileSystems;
       };
@@ -114,7 +113,7 @@ in
           devices.root = {
             type = "disk";
             path = "/";
-            pool = "default";
+            pool = "fast1";
             size = "1GiB";
           };
         };
@@ -146,14 +145,11 @@ in
       yhld_serv1.wait_for_unit("multi-user.target")
 
       with subtest("first boot: lay out what disko leaves behind"):
-          # Without pool `yhlp-gues1` Incus must not start on some other storage.
+          # Without pool `yhlp-fast1` Incus must not start on some other storage.
           yhld_serv1.fail("systemctl is-active incus.service")
           yhld_serv1.succeed(
-              "zpool create -o ashift=12 -O mountpoint=none -O compression=lz4 yhlp-gues1 /dev/vdb",
-              "zfs create -o mountpoint=none yhlp-gues1/incus",
-          )
-          yhld_serv1.succeed(
-              "zpool create -o ashift=12 -O mountpoint=none yhlp-fast1 /dev/vdd",
+              "zpool create -o ashift=12 -O mountpoint=none -O compression=lz4 yhlp-fast1 /dev/vdb",
+              "zfs create -o mountpoint=none yhlp-fast1/incus",
               "zfs create -o mountpoint=legacy yhlp-fast1/kubernetes",
               "mkdir -p /mnt/mofp0/data/NAS-YOM /mnt/mopower/swarm-data /mnt/mofp0/kubernetes",
               "mount -t zfs yhlp-fast1/kubernetes /mnt/mofp0/kubernetes",
@@ -221,8 +217,8 @@ in
       with subtest("preseed applies on the zfs pool, and again after a daemon restart"):
           yhld_serv1.wait_for_unit("incus-preseed.service")
           yhld_serv1.succeed(
-              "incus storage show default | grep -F 'driver: zfs'",
-              "incus storage show default | grep -F 'source: yhlp-gues1/incus'",
+              "incus storage show fast1 | grep -F 'driver: zfs'",
+              "incus storage show fast1 | grep -F 'source: yhlp-fast1/incus'",
               "incus profile show default | grep -F 'snapshots.expiry: 7d'",
               "incus profile show vm | grep -F 'security.secureboot'",
           )
@@ -254,7 +250,7 @@ in
           yhld_serv1.succeed("systemctl start samba-recycle-purge.service", f"grep hello {bin}/NAS-YOM/deleted")
 
       with subtest("disk image import into a stopped VM"):
-          zvol = "yhlp-gues1/incus/virtual-machines/vm.block"
+          zvol = "yhlp-fast1/incus/virtual-machines/vm.block"
           yhld_serv1.succeed("dd if=/dev/urandom of=/root/vm.raw bs=1M count=48")
           checksum = yhld_serv1.succeed("sha256sum < /root/vm.raw").split()[0]
           yhld_serv1.succeed("yhld-serv1-instances apply vm", "yhld-serv1-instances diff vm", "yhld-serv1-import-disk /root/vm.raw vm")
