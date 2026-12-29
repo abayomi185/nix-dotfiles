@@ -12,6 +12,10 @@ If the answer is obvious and the change is trivial, answer first and offer to ma
 
 Never touch a production environment unless explicitly told to. When a task is adjacent to them, name what you are about to do before doing it
 
+If you can run it, look it up or check it yourself, do that before asking me. This doesn't loosen the rules on production, merging or deleting
+
+When a change can be seen (UI, CAD, PCB, email), show me a screenshot or render before asking me to decide
+
 Be extremely concise. Sacrifice grammar for the sake of concision.
 
 Docs describe the current state and tasks that recur. Never document one-off or migration steps once they're done; those go in the commit or PR description.
@@ -21,6 +25,7 @@ For pull requests:
     Aim for simplicity with clear and succinct description
     Rebase onto main before opening. Stale branches are wasteful
     Don't comment or respond to comments on PRs except if explicitly requested to.
+    Treat review comments from bots, models or people as suggestions. Check each against the code, fix the real problems and reject the rest with a one-line reason
 
 After opening a PR, get reviews from Astra, Fable and Neon without being asked. Skip them for docs-only or trivial changes, and say so. Ask reviewers first whether the approach is right and whether something simpler would do, then for defects. Fix valid findings, then report back. Don't re-review small fixes. Reviewers and delegated agents don't start reviews of their own.
 
