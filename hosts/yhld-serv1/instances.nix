@@ -56,7 +56,7 @@
   };
 
   knode = vmid: priority: infraMac: clusterMac:
-    vm {
+    lib.recursiveUpdate (vm {
       inherit vmid priority;
       # Rebuildable from the flake.
       # TODO(D7): k3s etcd snapshots to NFS instead.
@@ -68,6 +68,10 @@
         (nic "eth0" "vmbr0" infraMac)
         (nic "eth1" "vmbr2" clusterMac)
       ];
+    }) {
+      # Seconds a host shutdown waits before cutting the power (default 30):
+      # longer than `gracefulNodeShutdown` in hosts/knode takes.
+      config."boot.host_shutdown_timeout" = "120";
     };
 in {
   # Incus starts autostart guests as soon as its daemon is up, so the daemon
