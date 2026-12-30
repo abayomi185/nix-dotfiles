@@ -70,8 +70,8 @@
       ];
     }) {
       # Seconds a host shutdown waits before cutting the power (default 30):
-      # longer than `gracefulNodeShutdown` in hosts/knode takes.
-      config."boot.host_shutdown_timeout" = "120";
+      # `gracefulNodeShutdown` in hosts/knode (90) plus time for k3s to stop.
+      config."boot.host_shutdown_timeout" = "180";
     };
 in {
   # Incus starts autostart guests as soon as its daemon is up, so the daemon
