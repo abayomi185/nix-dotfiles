@@ -39,4 +39,4 @@ export -f evaluate check
 # shellcheck disable=SC2016 # $1 is for the inner bash
 for kind in nixosConfigurations darwinConfigurations homeConfigurations; do
   evaluate ".#$kind" --apply "c: builtins.concatStringsSep \"\" (map (n: \"$kind.\${n}\\n\") (builtins.attrNames c))"
-done | xargs -P 4 -n 1 bash -c 'check "$1"' _
+done | xargs -r -P 4 -n 1 bash -c 'check "$1"' _
