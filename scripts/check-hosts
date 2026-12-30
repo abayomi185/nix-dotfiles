@@ -8,8 +8,9 @@ cd "$(dirname "$0")/.."
 
 export STUB=""
 if [[ ${1:-} == --stub ]]; then
-  STUB=$(cd "$(mktemp -d)" && pwd -P) # nix refuses a path through a symlink
+  STUB=$(mktemp -d)
   trap 'rm -rf "$STUB"' EXIT
+  STUB=$(cd "$STUB" && pwd -P) # nix refuses a path through a symlink
   mkdir -p "$STUB/shared"
   cp scripts/stub-wireguard.nix "$STUB/shared/wireguard.nix"
   echo '["ssh-ed25519 AAAA stub"]' >"$STUB/shared/authorized-keys.nix"
