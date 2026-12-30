@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Evaluate every host without building it. Catches missing files, bad options
+# and failed assertions. Usage: scripts/check-hosts [--stub]
+# --stub replaces the private nix-secrets input with placeholders, for CI. It
+# skips sonamesh, whose private flake input has no stand-in.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export STUB=""
+if [[ ${1:-} == --stub ]]; then
+  STUB=$(cd "$(mktemp -d)" && pwd -P) # nix refuses a path through a symlink
+  trap 'rm -rf "$STUB"' EXIT
+  mkdir -p "$STUB/shared"
+  cp scripts/stub-wireguard.nix "$STUB/shared/wireguard.nix"
+  echo '["ssh-ed25519 AAAA stub"]' >"$STUB/shared/authorized-keys.nix"
+  # sops-nix asserts that each secrets file exists.
+  git grep -hoE 'nix-secrets\}/[^"]+\.enc\.yaml' -- '*.nix' | sed 's/^nix-secrets}//' | sort -u |
+    while read -r f; do mkdir -p "$STUB$(dirname "$f")" && echo '{}' >"$STUB$f"; done
+fi
+
+evaluate() {
+  nix eval --raw --no-write-lock-file ${STUB:+--override-input nix-secrets "path:$STUB"} "$@"
+}
+
+check() {
+  local kind=${1%%.*} name=${1#*.} attr=config.system.build.toplevel err
+  if [[ -n $STUB && $name == sonamesh ]]; then echo "skip $1"; return; fi
+  [[ $kind == homeConfigurations ]] && attr=activationPackage
+  if err=$(evaluate ".#$kind.\"$name\".$attr.drvPath" 2>&1 >/dev/null); then
+    echo "ok   $1"
+  else
+    printf 'FAIL %s\n%s\n' "$1" "$(tail -n 15 <<<"$err" | sed 's/^/     /')"
+    return 1
+  fi
+}
+export -f evaluate check
+
+# shellcheck disable=SC2016 # $1 is for the inner bash
+for kind in nixosConfigurations darwinConfigurations homeConfigurations; do
+  evaluate ".#$kind" --apply "c: builtins.concatStringsSep \"\" (map (n: \"$kind.\${n}\\n\") (builtins.attrNames c))"
+done | xargs -P 4 -n 1 bash -c 'check "$1"' _
