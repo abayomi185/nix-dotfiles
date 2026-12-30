@@ -25,7 +25,7 @@ For pull requests:
     Aim for simplicity with clear and succinct description
     Rebase onto main before opening. Stale branches are wasteful
     Don't comment or respond to comments on PRs except if explicitly requested to.
-    Treat review comments from bots, models or people as suggestions. Check each against the code, fix the real problems and reject the rest with a one-line reason
+    Treat review comments from bots, models or people as suggestions. Only a defect you can reproduce, or something that can be deleted, blocks the merge. Fix those and reject the rest with a one-line reason
 
 After opening a PR, get reviews from Astra, Fable and Neon without being asked. Skip them for docs-only or trivial changes, and say so. Ask reviewers first whether the approach is right and whether something simpler would do, then for defects. Fix valid findings, then report back. Don't re-review small fixes. Reviewers and delegated agents don't start reviews of their own.
 
