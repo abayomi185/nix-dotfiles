@@ -18,7 +18,7 @@
     root = {
       type = "disk";
       path = "/";
-      pool = "default";
+      pool = "fast1";
       inherit size;
     };
   };
@@ -72,8 +72,8 @@
 in {
   # Incus starts autostart guests as soon as its daemon is up, so the daemon
   # waits for what the guests use: the k8s nodes mount the NFS exports.
-  # Ordering only: a missing data disk delays the guests, it does not keep
-  # them down.
+  # Ordering only: the exports of a missing HDD pool do not keep the guests
+  # down.
   systemd.services.incus.after = [
     "nfs-server.service"
   ];

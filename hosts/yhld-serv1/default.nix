@@ -13,7 +13,7 @@ inputs.nixpkgs-stable.lib.nixosSystem {
     ./gpu.nix
     ./check.nix
 
-    # Storage: the Kingston (boot + guest pool), the data disks, the shares
+    # Storage: the boot disk, the guest pool, the data pools, the shares
     ./disko-config.nix
     ./storage-base.nix
     ./guest-pool.nix
