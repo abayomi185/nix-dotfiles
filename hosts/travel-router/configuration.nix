@@ -186,33 +186,41 @@ in {
     # drops split and blocks AP traffic, and the DNS lookups dnsmasq makes for
     # it, from leaving any way but wg-full. The block stays if wg-full goes
     # down; only bringing up split lifts it. A reboot comes back on split.
-    dispatcherScripts = [
-      {
-        source = pkgs.writeShellScript "vpn-exclusive" ''
-          PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables]}
-          kill_switch() {
-            for cmd in iptables ip6tables; do
-              for match in "FORWARD -i br-ap" "OUTPUT -m owner --uid-owner dnsmasq -p "{udp,tcp}" --dport 53"; do
-                rule="$match ! -o wg-full -j REJECT"
-                if [ "$1" = on ]; then
-                  $cmd -w -C $rule 2>/dev/null || $cmd -w -I $rule
-                else
-                  $cmd -w -D $rule 2>/dev/null || true
-                fi
-              done
+    dispatcherScripts = let
+      source = pkgs.writeShellScript "vpn-exclusive" ''
+        PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables config.systemd.package]}
+        kill_switch() {
+          for cmd in iptables ip6tables; do
+            for match in "FORWARD -i br-ap" "OUTPUT -m owner --uid-owner dnsmasq -p "{udp,tcp}" --dport 53"; do
+              rule="$match ! -o wg-full -j REJECT"
+              if [ "$1" = on ]; then
+                $cmd -w -C $rule 2>/dev/null || $cmd -w -I $rule
+              else
+                $cmd -w -D $rule 2>/dev/null || true
+              fi
             done
-          }
-          case "$1:$2" in
-            wg-full:up)
-              kill_switch on
-              nmcli connection down "VPN: home only" || true
-              ;;
-            wg-split:up)
-              kill_switch off
-              nmcli connection down "VPN: everything" || true
-              ;;
-          esac
-        '';
+          done
+        }
+        case "$1:$2" in
+          wg-full:pre-up)
+            kill_switch on
+            ;;
+          wg-full:up)
+            systemctl restart ap-dns # notice at once
+            nmcli connection down "VPN: home only" || true
+            ;;
+          wg-split:up)
+            kill_switch off
+            nmcli connection down "VPN: everything" || true
+            ;;
+        esac
+      '';
+    in [
+      {inherit source;}
+      # Runs before the tunnel is up, so nothing slips past the kill switch.
+      {
+        inherit source;
+        type = "pre-up";
       }
     ];
     settings = {
@@ -324,13 +332,13 @@ in {
   systemd.services.ap-dns = {
     description = "Send the AP's DNS lookups through the VPN while it works";
     wantedBy = ["multi-user.target"];
-    path = [pkgs.iproute2 pkgs.iptables pkgs.iputils pkgs.wireguard-tools pkgs.diffutils];
+    path = [pkgs.iproute2 pkgs.iptables pkgs.bind.host pkgs.wireguard-tools pkgs.diffutils];
     script = ''
       hub="nameserver ${wg.hub.address}"
       fails=0
       while true; do
         if iptables -w -C FORWARD -i br-ap ! -o wg-full -j REJECT 2>/dev/null ||
-          ping -q -c 1 -W 2 -I wg-split ${wg.hub.address} >/dev/null 2>&1; then
+          timeout 3 host -W 2 nmcheck.gnome.org ${wg.hub.address} >/dev/null 2>&1; then
           fails=0
           if [ "$(cat ${apDns})" != "$hub" ]; then
             echo "$hub" > ${apDns}
@@ -348,7 +356,10 @@ in {
         sleep 5
       done
     '';
-    serviceConfig.Restart = "always";
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 5;
+    };
   };
   systemd.tmpfiles.rules = ["f ${apDns} 0644 root root - nameserver ${wg.hub.address}"];
   services.dnsmasq = {
