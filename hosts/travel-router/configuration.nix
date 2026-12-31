@@ -180,23 +180,38 @@ in {
       };
     };
     # One VPN at a time, plus the full-tunnel kill switch. Bringing up full
-    # drops split and blocks AP traffic from leaving any way but wg-full. The
-    # block stays if wg-full goes down; only bringing up split lifts it.
-    # A reboot comes back on split.
+    # drops split and blocks AP traffic, and the DNS lookups dnsmasq makes for
+    # it, from leaving any way but wg-full. The block stays if wg-full goes
+    # down; only bringing up split lifts it. A reboot comes back on split.
     dispatcherScripts = [
       {
         source = pkgs.writeShellScript "vpn-exclusive" ''
-          nmcli=${pkgs.networkmanager}/bin/nmcli
-          iptables=${pkgs.iptables}/bin/iptables
-          rule="FORWARD -i br-ap ! -o wg-full -j REJECT"
+          PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables]}
+          # Lookups from the AP are marked, and dnsmasq (`conntrack`) puts the
+          # same mark on its own. The router's go unmarked: it needs them to
+          # find the hub again.
+          rules=(
+            "FORWARD -i br-ap ! -o wg-full -j REJECT"
+            "OUTPUT -m mark --mark 53 ! -o wg-full -j REJECT"
+            "PREROUTING -t mangle -i br-ap -p udp --dport 53 -j CONNMARK --set-mark 53"
+            "PREROUTING -t mangle -i br-ap -p tcp --dport 53 -j CONNMARK --set-mark 53"
+          )
           case "$1:$2" in
             wg-full:up)
-              $iptables -C $rule 2>/dev/null || $iptables -I $rule
-              $nmcli connection down "VPN: home only" || true
+              for rule in "''${rules[@]}"; do
+                for cmd in iptables ip6tables; do
+                  $cmd -w -C $rule 2>/dev/null || $cmd -w -I $rule
+                done
+              done
+              nmcli connection down "VPN: home only" || true
               ;;
             wg-split:up)
-              $iptables -D $rule 2>/dev/null || true
-              $nmcli connection down "VPN: everything" || true
+              for rule in "''${rules[@]}"; do
+                for cmd in iptables ip6tables; do
+                  $cmd -w -D $rule 2>/dev/null || true
+                done
+              done
+              nmcli connection down "VPN: everything" || true
               ;;
           esac
         '';
@@ -315,6 +330,8 @@ in {
       bind-dynamic = true;
       domain-needed = true;
       bogus-priv = true;
+      # Mark each lookup like the query behind it, for the VPN kill switch.
+      conntrack = true;
       dhcp-range = ap.dhcpRange;
       dhcp-option = [
         "3,${ap.address}" # default gateway
