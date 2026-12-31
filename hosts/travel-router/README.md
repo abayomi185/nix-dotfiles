@@ -201,6 +201,8 @@ ssh root@172.31.250.1 "nmcli device; nmcli connection"
 
 - `rtw88_8821au` (the ALFA) has client-mode stall reports
   ([lwfinger/rtw88#457][rtw88-stall]); soak-test before travelling.
+- The T3U Nano drops off USB as it wakes from idle, until a reboot, so
+  `wlan-up-awake` keeps the uplink adapter awake.
 - Cockpit's Wi-Fi dialog handles open and WPA-Personal networks, not
   WPA-Enterprise.
 - Eval warns that a wireless interface is used for both client and AP. It

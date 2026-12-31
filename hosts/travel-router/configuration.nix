@@ -114,8 +114,34 @@ in {
     };
     # Any adapter in any other port.
     "20-wlan-up" = {
-      matchConfig.Type = "wlan";
+      matchConfig = {
+        Type = "wlan";
+        OriginalName = "wlan*"; # not mon-up below
+      };
       linkConfig.Name = "wlan-up";
+    };
+  };
+
+  # rtw88 powers an adapter down when it is idle, and the T3U Nano sooner or
+  # later drops off USB as it wakes, until a reboot. An adapter with a monitor
+  # interface up is never idle.
+  systemd.services.wlan-up-awake = let
+    device = "sys-subsystem-net-devices-wlan\\x2dup.device";
+  in {
+    description = "Keep the uplink adapter awake";
+    # mon-up goes with the adapter; removing it earlier cuts the uplink.
+    restartIfChanged = false;
+    after = [device];
+    bindsTo = [device];
+    wantedBy = [device];
+    path = [pkgs.iw pkgs.iproute2];
+    script = ''
+      iw dev wlan-up interface add mon-up type monitor flags none
+      ip link set mon-up up
+    '';
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
     };
   };
 
@@ -126,7 +152,7 @@ in {
   # NM drives wpa_supplicant over D-Bus and leaves the APs unmanaged.
   networking.networkmanager = {
     enable = true;
-    unmanaged = ["interface-name:wlan-ap*" "interface-name:br-ap"];
+    unmanaged = ["interface-name:wlan-ap*" "interface-name:br-ap" "interface-name:mon-up"];
     ensureProfiles = {
       environmentFiles = [config.sops.templates."nm-wireguard.env".path];
       profiles = {
