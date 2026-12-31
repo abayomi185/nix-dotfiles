@@ -76,7 +76,7 @@ the Pi.
 Cockpit shows live metrics only (its history needs PCP, which nixpkgs doesn't
 package). The home firewall's Prometheus scrapes the Pi every minute over the
 VPN and keeps 90 days: Grafana, dashboard "Travel router",
-`http://firewall.internal.yomitosh.media:3000`. Gaps mean the Pi was off or its
+`https://grafana.local.yomitosh.media`. Gaps mean the Pi was off or its
 VPN was down.
 
 ## Configuration knobs

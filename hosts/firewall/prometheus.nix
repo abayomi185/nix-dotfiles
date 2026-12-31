@@ -7,8 +7,10 @@
 #
 # Prometheus scrapes the local exporters and the travel router's node_exporter,
 # and serves at :9090.
-# Grafana dashboards at :3000 (default admin:admin).
+# Grafana dashboards at :3000, or https://grafana.local.yomitosh.media (route in
+# home-ops). Login: admin, password in nix-secrets hosts/firewall/default.enc.yaml.
 {
+  config,
   inputs,
   pkgs,
   ...
@@ -89,6 +91,8 @@ in {
   };
 
   # ── Grafana ────────────────────────────────────────────────────────────
+  sops.secrets."grafana/adminPassword".owner = "grafana";
+
   services.grafana = {
     enable = true;
     settings = {
@@ -98,7 +102,8 @@ in {
       };
       security = {
         admin_user = "admin";
-        admin_password = "admin";
+        # Only read when Grafana creates its database.
+        admin_password = "$__file{${config.sops.secrets."grafana/adminPassword".path}}";
         # Hardcoded; NixOS 26.05 removed the default. Internal monitoring only.
         secret_key = "c032aaa2061bd49212b49b9cb09ec9bc9d332ab038cfcc513fbd154431720668";
       };
