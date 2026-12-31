@@ -129,8 +129,6 @@ in {
     device = "sys-subsystem-net-devices-wlan\\x2dup.device";
   in {
     description = "Keep the uplink adapter awake";
-    # mon-up goes with the adapter; removing it earlier cuts the uplink.
-    restartIfChanged = false;
     after = [device];
     bindsTo = [device];
     wantedBy = [device];
