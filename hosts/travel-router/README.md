@@ -46,10 +46,10 @@ change. Without the AP adapter, 5 GHz still runs.
    networks.
 2. **Networking → Wi-Fi** (`wlan-up`): pick the hotel network.
    Ethernet is picked up automatically.
-3. Captive portal: turn `wg-split` off (step 4), log in, then turn it back
-   on. Portals need the hotel's DNS, which devices only get while the VPN is
-   off. One login covers every device, as the hotel only sees the Pi. No popup:
-   open `http://neverssl.com`.
+3. Captive portal: wait about 30 seconds after joining, then open
+   `http://neverssl.com` if the phone doesn't show it by itself. One login
+   covers every device, as the hotel only sees the Pi. Still nothing: turn
+   `wg-split` off (step 4), log in, turn it back on.
 4. **Networking**, VPN interfaces (one up at a time; turning one on turns
    the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
@@ -57,15 +57,17 @@ change. Without the AP adapter, 5 GHz still runs.
      `10.1.10.0/24`, `10.1.50.0/24`) and DNS lookups go through the tunnel.
      `*.internal.yomitosh.media` and `*.local.yomitosh.media` resolve through
      home DNS. The hotel still sees the addresses devices connect to, and the
-     lookups of any device or browser set to its own DNS.
-   - **Both off** (turn `wg-split` off): nothing is private, and lookups use
-     the hotel's DNS. For captive portals, and hotels that block WireGuard (UDP)
-     or use the subnets above.
+     lookups of any device or browser set to its own DNS. While `ap-dns`
+     can't resolve through the hub (portal not passed yet, WireGuard blocked,
+     `wg-split` off), lookups go to the hotel's DNS.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
      goes only to the hub. Kill switch: AP traffic, DNS lookups included, can
      only leave via `wg-full`, even if the tunnel drops or is turned off. Turn
-     on `wg-split` to lift it, then off for a captive portal. A reboot comes
-     back on split.
+     on `wg-split` to lift it, e.g. to pass a captive portal, then switch back.
+     A reboot comes back on split.
+
+Split keeps devices online, full keeps them private: use full on networks you
+don't trust.
 
 Dropped hotel WiFi: NetworkManager keeps retrying saved networks and checks
 each uplink for internet (`nmcheck.gnome.org`), preferring one that has it.
