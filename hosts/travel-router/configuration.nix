@@ -56,8 +56,7 @@
 
   ssid = "Airport-Travel";
 
-  # Where dnsmasq sends lookups from the AP: the hub, or while the VPN is off,
-  # the uplink's DNS. The dispatcher script below switches it.
+  # Where dnsmasq sends lookups from the AP; ap-dns below switches it.
   apDns = "/run/dnsmasq-upstream.conf";
 in {
   # ── Identity ───────────────────────────────────────────
@@ -169,7 +168,7 @@ in {
           # plugged into wins if a hotel, or home itself, uses these subnets.
           extraIPv4.route-metric = "700";
         };
-        # Everything via the hub. Pass any captive portal with both off first.
+        # Everything via the hub. Pass any captive portal on split first.
         # Negative dns-priority makes the hub the only resolver (no DNS leak).
         vpn-full = mkWireguard {
           id = "VPN: everything";
@@ -190,7 +189,7 @@ in {
     dispatcherScripts = [
       {
         source = pkgs.writeShellScript "vpn-exclusive" ''
-          PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables pkgs.coreutils config.systemd.package]}
+          PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables]}
           kill_switch() {
             for cmd in iptables ip6tables; do
               for match in "FORWARD -i br-ap" "OUTPUT -m owner --uid-owner dnsmasq -p "{udp,tcp}" --dport 53"; do
@@ -203,31 +202,14 @@ in {
               done
             done
           }
-          on_hub_dns() { [ "$(cat ${apDns})" = "nameserver ${wg.hub.address}" ]; }
-          hub_dns() {
-            on_hub_dns && return
-            echo "nameserver ${wg.hub.address}" > ${apDns}
-            # clear-on-reload leaves connections still using the portal's DNS.
-            systemctl restart dnsmasq
-          }
           case "$1:$2" in
             wg-full:up)
               kill_switch on
-              hub_dns
               nmcli connection down "VPN: home only" || true
               ;;
             wg-split:up)
               kill_switch off
-              hub_dns
               nmcli connection down "VPN: everything" || true
-              ;;
-            wg-split:down)
-              # Turned off by hand, unless full took over.
-              iptables -w -C FORWARD -i br-ap ! -o wg-full -j REJECT 2>/dev/null || cat /etc/resolv.conf > ${apDns}
-              ;;
-            *)
-              # The uplink's DNS may have changed.
-              on_hub_dns || cat /etc/resolv.conf > ${apDns}
               ;;
           esac
         '';
@@ -336,8 +318,38 @@ in {
   '';
 
   # dnsmasq serves the AP. Lookups go through the VPN, so the hotel doesn't see
-  # them; captive portals need the hotel's DNS, which turning the VPN off gives.
+  # them. While the hub can't be reached, as before a captive portal's login,
+  # they go to the hotel's DNS, unless full's kill switch is on.
   services.resolved.enable = false;
+  systemd.services.ap-dns = {
+    description = "Send the AP's DNS lookups through the VPN while it works";
+    wantedBy = ["multi-user.target"];
+    path = [pkgs.iproute2 pkgs.iptables pkgs.iputils pkgs.wireguard-tools pkgs.diffutils];
+    script = ''
+      hub="nameserver ${wg.hub.address}"
+      fails=0
+      while true; do
+        if iptables -w -C FORWARD -i br-ap ! -o wg-full -j REJECT 2>/dev/null ||
+          ping -q -c 1 -W 2 -I wg-split ${wg.hub.address} >/dev/null 2>&1; then
+          fails=0
+          if [ "$(cat ${apDns})" != "$hub" ]; then
+            echo "$hub" > ${apDns}
+            # clear-on-reload leaves connections still using the hotel's DNS.
+            systemctl restart dnsmasq
+          fi
+        elif [ -n "$(ip route show default)" ]; then
+          # A portal's DNS may have given a wrong address for the hub.
+          timeout 5 wg set wg-split peer ${wg.hub.publicKey} endpoint ${wg.hub.endpoint} 2>/dev/null || true
+          fails=$((fails + 1))
+          if [ $fails -ge 3 ]; then
+            cmp -s /etc/resolv.conf ${apDns} || cat /etc/resolv.conf > ${apDns}
+          fi
+        fi
+        sleep 5
+      done
+    '';
+    serviceConfig.Restart = "always";
+  };
   systemd.tmpfiles.rules = ["f ${apDns} 0644 root root - nameserver ${wg.hub.address}"];
   services.dnsmasq = {
     enable = true;
@@ -357,7 +369,8 @@ in {
       ];
       cache-size = 1000;
       resolv-file = apDns;
-      # Drop the hub's answers when the VPN goes off, as portals give their own.
+      # Drop the hub's answers on the way to the hotel's DNS: portals give their
+      # own.
       clear-on-reload = true;
       # Friendly names for Cockpit: https://travel-router. The Pi's own
       # /etc/hosts maps both to 127.0.0.2, which would win over address.
