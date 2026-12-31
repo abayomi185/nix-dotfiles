@@ -18,8 +18,9 @@ hotel ethernet → eth0 ─────┴→ Pi (NAT) → br-ap ─┴ wlan-ap2
 
 ## Hardware
 
-- Raspberry Pi 4B with a 5.1 V, 3 A supply. On a weak one, USB adapters drop
-  off; `vcgencmd get_throttled` should print `0x0`
+- Raspberry Pi 4B Rev 1.1 with a 5.1 V, 3 A supply. On a weak one, USB
+  adapters drop off; `vcgencmd get_throttled` should print `0x0`. This revision
+  gets no power through e-marked USB-C cables
 - 2× TP-Link Archer T3U Nano (RTL8812BU, USB 2.0). Pi 4 USB shares 1200 mA
 - Spare uplink for weak hotel WiFi: ALFA AWUS036ACS (RTL8811AU, external
   antenna)
@@ -31,8 +32,8 @@ plugged in (`systemd.network.links`):
 | Radio | Name | Job |
 | --- | --- | --- |
 | Onboard CYW43455 (`brcmfmac`) | `wlan-ap` | 5 GHz AP, ~7–8 clients on stock firmware |
-| Adapter in USB port `1-1.1` (`lsusb -t`) | `wlan-ap2g` | 2.4 GHz AP, for devices without 5 GHz |
-| Adapter in any other USB port | `wlan-up` | uplink |
+| Adapter in USB port `1-1.1` (`lsusb -t`), in the blue stack | `wlan-ap2g` | 2.4 GHz AP, for devices without 5 GHz |
+| Adapter in any other port; the black stack leaves room | `wlan-up` | uplink |
 
 Use the T3U Nano for the AP: the ALFA's `rtw88_8821au` has open AP-mode bugs
 ([lwfinger/rtw88#450][rtw88-ap]). It replaces the uplink Nano with no config
