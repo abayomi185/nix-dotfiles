@@ -1,35 +1,42 @@
 # travel-router
 
 Raspberry Pi 4B running NixOS as a portable travel router, GL.iNet style.
-It joins hotel/cafe WiFi (or ethernet), runs its own 2.4 GHz AP, NATs AP
+It joins hotel/cafe WiFi (or ethernet), runs its own 2.4 and 5 GHz AP, NATs AP
 clients out the uplink, and can tunnel them to the YHLD-VPSR1 WireGuard hub.
 
 ```
-hotel WiFi → wlan-up (AWUS036ACS) ┐
-hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard) → devices
-                                      └→ wg-split / wg-full → YHLD-VPSR1 hub
+hotel WiFi → wlan-up (USB) ┐                    ┌ wlan-ap (onboard, 5 GHz) ┐
+hotel ethernet → eth0 ─────┴→ Pi (NAT) → br-ap ─┴ wlan-ap2g (USB, 2.4 GHz) ┴→ devices
+                               └→ wg-split / wg-full → YHLD-VPSR1 hub
 ```
 
 | Piece | Owner |
 | --- | --- |
 | `wlan-up`, `eth0`, `wg-split`, `wg-full` | NetworkManager |
-| `wlan-ap` (AP, `172.31.250.0/24`) | hostapd + dnsmasq |
+| `br-ap` (`172.31.250.0/24`): `wlan-ap`, `wlan-ap2g` | `hostapd`, `hostapd-2g`, dnsmasq |
 | UI | Cockpit, `https://travel-router` (or `https://travel-router.internal.yomitosh.media`, `https://172.31.250.1`) |
 
 ## Hardware
 
-- Raspberry Pi 4B; onboard CYW43455 (`brcmfmac`) is the AP
-- ALFA AWUS036ACS (RTL8811AU, USB 2.0), the uplink client; in a USB 2.0
-  port (black). Pi 4 USB shares 1200 mA; the adapter peaks at ~500 mA
+- Raspberry Pi 4B with a 5.1 V, 3 A supply. On a weak one, USB adapters drop
+  off; `vcgencmd get_throttled` should print `0x0`
+- 2× TP-Link Archer T3U Nano (RTL8812BU, USB 2.0). Pi 4 USB shares 1200 mA
+- Spare uplink for weak hotel WiFi: ALFA AWUS036ACS (RTL8811AU, external
+  antenna)
 - SD card 16 GB+
 
-Radio roles: the onboard radio is fine for a room (~7–8 clients on stock
-firmware). It does one band at a time: 2.4 GHz, which every device supports.
-In-kernel `rtw88_8821au` (mainline from 6.13) has open AP-mode bugs ([lwfinger/rtw88#450][rtw88-ap]) but works
-as a client, and its external antenna helps with weak hotel WiFi.
+A radio does one band at a time, so each has one job, set by where it is
+plugged in (`systemd.network.links`):
 
-Interfaces are renamed by driver (`systemd.network.links`), so `wlan-ap`
-and `wlan-up` don't swap between boots.
+| Radio | Name | Job |
+| --- | --- | --- |
+| Onboard CYW43455 (`brcmfmac`) | `wlan-ap` | 5 GHz AP, ~7–8 clients on stock firmware |
+| Adapter in USB port `1-1.1` (`lsusb -t`) | `wlan-ap2g` | 2.4 GHz AP, for devices without 5 GHz |
+| Adapter in any other USB port | `wlan-up` | uplink |
+
+Use the T3U Nano for the AP: the ALFA's `rtw88_8821au` has open AP-mode bugs
+([lwfinger/rtw88#450][rtw88-ap]). It replaces the uplink Nano with no config
+change. Without the AP adapter, 5 GHz still runs.
 
 ## Use (phone)
 
@@ -75,9 +82,10 @@ VPN was down.
 
 `hosts/travel-router/configuration.nix`:
 
-- **SSID / channel / country**: `services.hostapd.radios.wlan-ap`.
-  `"Airport-Travel"`, 2.4 GHz channel 1, `"GB"`. Use channel 1, 6 or 11. On
-  5 GHz, keep to non-DFS channels (36–48): AP mode fails on the others.
+- **SSID**: the `ssid` binding at the top, `"Airport-Travel"` on both bands.
+- **5 GHz channel**: `services.hostapd.radios.wlan-ap`, 36. Keep to non-DFS
+  channels (36–48): AP mode fails on the others.
+- **2.4 GHz channel**: the `hostapd-2g.conf` template, 1. Use 1, 6 or 11.
 - **AP subnet**: the `ap` binding at the top. Uncommon range so it doesn't
   clash with hotel networks.
 - **Split tunnel subnets**: `allowedIPs` of `vpn-split`. Keep in step with the
@@ -184,19 +192,19 @@ nixos-rebuild switch --flake .#travel-router \
 ## Verify
 
 ```bash
-ssh root@172.31.250.1 "ip -br link; systemctl status hostapd dnsmasq"
+ssh root@172.31.250.1 "ip -br link; systemctl status hostapd hostapd-2g dnsmasq"
 ssh root@172.31.250.1 "nmcli device; nmcli connection"
 ```
 
 ## Known limitations
 
-- `rtw88_8821au` client mode has stall reports
+- `rtw88_8821au` (the ALFA) has client-mode stall reports
   ([lwfinger/rtw88#457][rtw88-stall]); soak-test before travelling.
 - Cockpit's Wi-Fi dialog handles open and WPA-Personal networks, not
   WPA-Enterprise.
 - Eval warns that a wireless interface is used for both client and AP. It
   is a false positive: NetworkManager drives `wpa_supplicant` over D-Bus
-  and leaves `wlan-ap` unmanaged.
+  and leaves the AP radios unmanaged.
 
 [rtw88-ap]: https://github.com/lwfinger/rtw88/issues/450
 [rtw88-stall]: https://github.com/lwfinger/rtw88/issues/457
