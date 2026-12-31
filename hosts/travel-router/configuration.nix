@@ -187,30 +187,25 @@ in {
       {
         source = pkgs.writeShellScript "vpn-exclusive" ''
           PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables]}
-          # Lookups from the AP are marked, and dnsmasq (`conntrack`) puts the
-          # same mark on its own. The router's go unmarked: it needs them to
-          # find the hub again.
-          rules=(
-            "FORWARD -i br-ap ! -o wg-full -j REJECT"
-            "OUTPUT -m mark --mark 53 ! -o wg-full -j REJECT"
-            "PREROUTING -t mangle -i br-ap -p udp --dport 53 -j CONNMARK --set-mark 53"
-            "PREROUTING -t mangle -i br-ap -p tcp --dport 53 -j CONNMARK --set-mark 53"
-          )
+          kill_switch() {
+            for cmd in iptables ip6tables; do
+              for match in "FORWARD -i br-ap" "OUTPUT -m owner --uid-owner dnsmasq -p "{udp,tcp}" --dport 53"; do
+                rule="$match ! -o wg-full -j REJECT"
+                if [ "$1" = on ]; then
+                  $cmd -w -C $rule 2>/dev/null || $cmd -w -I $rule
+                else
+                  $cmd -w -D $rule 2>/dev/null || true
+                fi
+              done
+            done
+          }
           case "$1:$2" in
             wg-full:up)
-              for rule in "''${rules[@]}"; do
-                for cmd in iptables ip6tables; do
-                  $cmd -w -C $rule 2>/dev/null || $cmd -w -I $rule
-                done
-              done
+              kill_switch on
               nmcli connection down "VPN: home only" || true
               ;;
             wg-split:up)
-              for rule in "''${rules[@]}"; do
-                for cmd in iptables ip6tables; do
-                  $cmd -w -D $rule 2>/dev/null || true
-                done
-              done
+              kill_switch off
               nmcli connection down "VPN: everything" || true
               ;;
           esac
@@ -319,19 +314,20 @@ in {
     wpa_passphrase=${config.sops.placeholder."hostapd/passphrase"}
   '';
 
-  # dnsmasq serves the AP (and lo); upstream DNS comes from NetworkManager via
+  # dnsmasq serves the AP; upstream DNS comes from NetworkManager via
   # resolvconf, so captive portals resolve through the hotel's DNS.
   services.resolved.enable = false;
   services.dnsmasq = {
     enable = true;
+    # Only for the AP: the router needs its own lookups to find the hub while
+    # the kill switch blocks dnsmasq's.
+    resolveLocalQueries = false;
     settings = {
       interface = "br-ap";
       # br-ap can appear after dnsmasq starts.
       bind-dynamic = true;
       domain-needed = true;
       bogus-priv = true;
-      # Mark each lookup like the query behind it, for the VPN kill switch.
-      conntrack = true;
       dhcp-range = ap.dhcpRange;
       dhcp-option = [
         "3,${ap.address}" # default gateway
