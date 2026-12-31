@@ -207,7 +207,7 @@ in {
           hub_dns() {
             on_hub_dns && return
             echo "nameserver ${wg.hub.address}" > ${apDns}
-            # Forget a portal's answers, and connections still using its DNS.
+            # clear-on-reload leaves connections still using the portal's DNS.
             systemctl restart dnsmasq
           }
           case "$1:$2" in
@@ -357,6 +357,8 @@ in {
       ];
       cache-size = 1000;
       resolv-file = apDns;
+      # Drop the hub's answers when the VPN goes off, as portals give their own.
+      clear-on-reload = true;
       # Friendly names for Cockpit: https://travel-router. The Pi's own
       # /etc/hosts maps both to 127.0.0.2, which would win over address.
       no-hosts = true;

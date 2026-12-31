@@ -53,11 +53,11 @@ change. Without the AP adapter, 5 GHz still runs.
 4. **Networking**, VPN interfaces (one up at a time; turning one on turns
    the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
-     `10.13.13.0/24` and home's Infra, Main and IoT (`10.1.5.0/24`,
-     `10.1.10.0/24`, `10.1.50.0/24`) and every device's DNS lookups go through
-     the tunnel. `*.internal.yomitosh.media` and `*.local.yomitosh.media`
-     resolve through home DNS. The hotel still sees the addresses devices
-     connect to.
+     `10.13.13.0/24`, home's Infra, Main and IoT (`10.1.5.0/24`,
+     `10.1.10.0/24`, `10.1.50.0/24`) and DNS lookups go through the tunnel.
+     `*.internal.yomitosh.media` and `*.local.yomitosh.media` resolve through
+     home DNS. The hotel still sees the addresses devices connect to, and the
+     lookups of any device or browser set to its own DNS.
    - **Both off** (turn `wg-split` off): nothing is private, and lookups use
      the hotel's DNS. For captive portals, and hotels that block WireGuard (UDP)
      or use the subnets above.
