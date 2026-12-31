@@ -46,25 +46,25 @@ change. Without the AP adapter, 5 GHz still runs.
    networks.
 2. **Networking → Wi-Fi** (`wlan-up`): pick the hotel network.
    Ethernet is picked up automatically.
-3. Captive portal: the phone shows it as usual, because portal traffic
-   goes straight out the uplink on split tunnel. One login covers every
-   device, as the hotel only sees the Pi. No popup: open
-   `http://neverssl.com`.
+3. Captive portal: turn `wg-split` off (step 4), log in, then turn it back
+   on. Portals need the hotel's DNS, which devices only get while the VPN is
+   off. One login covers every device, as the hotel only sees the Pi. No popup:
+   open `http://neverssl.com`.
 4. **Networking**, VPN interfaces (one up at a time; turning one on turns
    the other off):
    - **`wg-split`, "VPN: home only"** (default, autoconnects): only
      `10.13.13.0/24` and home's Infra, Main and IoT (`10.1.5.0/24`,
-     `10.1.10.0/24`, `10.1.50.0/24`) go through the tunnel.
-     `*.internal.yomitosh.media` and `*.local.yomitosh.media` resolve through
-     home DNS. If a hotel uses the same subnets and its login page or DNS
-     fails, turn `wg-split` off.
+     `10.1.10.0/24`, `10.1.50.0/24`) and every device's DNS lookups go through
+     the tunnel. `*.internal.yomitosh.media` and `*.local.yomitosh.media`
+     resolve through home DNS. The hotel still sees the addresses devices
+     connect to.
+   - **Both off**: nothing is private, and lookups use the hotel's DNS. For
+     captive portals, and hotels that block WireGuard (UDP) or use the subnets
+     above.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
      goes only to the hub. Kill switch: AP traffic, DNS lookups included, can
      only leave via `wg-full`, even if the tunnel drops or is turned off. Turn
-     on `wg-split` to lift it, e.g. to pass a captive portal, then switch back.
-     A reboot comes back on split.
-
-Hotels that block UDP break WireGuard; browsing still works on split.
+     on `wg-split` to lift it. A reboot comes back on split.
 
 Dropped hotel WiFi: NetworkManager keeps retrying saved networks and checks
 each uplink for internet (`nmcheck.gnome.org`), preferring one that has it.
