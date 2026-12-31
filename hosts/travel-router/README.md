@@ -58,13 +58,14 @@ change. Without the AP adapter, 5 GHz still runs.
      the tunnel. `*.internal.yomitosh.media` and `*.local.yomitosh.media`
      resolve through home DNS. The hotel still sees the addresses devices
      connect to.
-   - **Both off**: nothing is private, and lookups use the hotel's DNS. For
-     captive portals, and hotels that block WireGuard (UDP) or use the subnets
-     above.
+   - **Both off** (turn `wg-split` off): nothing is private, and lookups use
+     the hotel's DNS. For captive portals, and hotels that block WireGuard (UDP)
+     or use the subnets above.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
      goes only to the hub. Kill switch: AP traffic, DNS lookups included, can
      only leave via `wg-full`, even if the tunnel drops or is turned off. Turn
-     on `wg-split` to lift it. A reboot comes back on split.
+     on `wg-split` to lift it, then off for a captive portal. A reboot comes
+     back on split.
 
 Dropped hotel WiFi: NetworkManager keeps retrying saved networks and checks
 each uplink for internet (`nmcheck.gnome.org`), preferring one that has it.

@@ -169,7 +169,7 @@ in {
           # plugged into wins if a hotel, or home itself, uses these subnets.
           extraIPv4.route-metric = "700";
         };
-        # Everything via the hub. Pass any captive portal on split first.
+        # Everything via the hub. Pass any captive portal with both off first.
         # Negative dns-priority makes the hub the only resolver (no DNS leak).
         vpn-full = mkWireguard {
           id = "VPN: everything";
@@ -190,7 +190,7 @@ in {
     dispatcherScripts = [
       {
         source = pkgs.writeShellScript "vpn-exclusive" ''
-          PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables pkgs.coreutils]}
+          PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables pkgs.coreutils config.systemd.package]}
           kill_switch() {
             for cmd in iptables ip6tables; do
               for match in "FORWARD -i br-ap" "OUTPUT -m owner --uid-owner dnsmasq -p "{udp,tcp}" --dport 53"; do
@@ -203,15 +203,22 @@ in {
               done
             done
           }
+          on_hub_dns() { [ "$(cat ${apDns})" = "nameserver ${wg.hub.address}" ]; }
+          hub_dns() {
+            on_hub_dns && return
+            echo "nameserver ${wg.hub.address}" > ${apDns}
+            # Forget a portal's answers, and connections still using its DNS.
+            systemctl restart dnsmasq
+          }
           case "$1:$2" in
             wg-full:up)
               kill_switch on
-              echo "nameserver ${wg.hub.address}" > ${apDns}
+              hub_dns
               nmcli connection down "VPN: home only" || true
               ;;
             wg-split:up)
               kill_switch off
-              echo "nameserver ${wg.hub.address}" > ${apDns}
+              hub_dns
               nmcli connection down "VPN: everything" || true
               ;;
             wg-split:down)
@@ -220,7 +227,7 @@ in {
               ;;
             *)
               # The uplink's DNS may have changed.
-              [ "$(cat ${apDns})" = "nameserver ${wg.hub.address}" ] || cat /etc/resolv.conf > ${apDns}
+              on_hub_dns || cat /etc/resolv.conf > ${apDns}
               ;;
           esac
         '';
@@ -350,8 +357,6 @@ in {
       ];
       cache-size = 1000;
       resolv-file = apDns;
-      # Forget a captive portal's answers once the VPN is back.
-      clear-on-reload = true;
       # Friendly names for Cockpit: https://travel-router. The Pi's own
       # /etc/hosts maps both to 127.0.0.2, which would win over address.
       no-hosts = true;
