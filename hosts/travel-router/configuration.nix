@@ -180,23 +180,33 @@ in {
       };
     };
     # One VPN at a time, plus the full-tunnel kill switch. Bringing up full
-    # drops split and blocks AP traffic from leaving any way but wg-full. The
-    # block stays if wg-full goes down; only bringing up split lifts it.
-    # A reboot comes back on split.
+    # drops split and blocks AP traffic, and the DNS lookups dnsmasq makes for
+    # it, from leaving any way but wg-full. The block stays if wg-full goes
+    # down; only bringing up split lifts it. A reboot comes back on split.
     dispatcherScripts = [
       {
         source = pkgs.writeShellScript "vpn-exclusive" ''
-          nmcli=${pkgs.networkmanager}/bin/nmcli
-          iptables=${pkgs.iptables}/bin/iptables
-          rule="FORWARD -i br-ap ! -o wg-full -j REJECT"
+          PATH=${lib.makeBinPath [pkgs.networkmanager pkgs.iptables]}
+          kill_switch() {
+            for cmd in iptables ip6tables; do
+              for match in "FORWARD -i br-ap" "OUTPUT -m owner --uid-owner dnsmasq -p "{udp,tcp}" --dport 53"; do
+                rule="$match ! -o wg-full -j REJECT"
+                if [ "$1" = on ]; then
+                  $cmd -w -C $rule 2>/dev/null || $cmd -w -I $rule
+                else
+                  $cmd -w -D $rule 2>/dev/null || true
+                fi
+              done
+            done
+          }
           case "$1:$2" in
             wg-full:up)
-              $iptables -C $rule 2>/dev/null || $iptables -I $rule
-              $nmcli connection down "VPN: home only" || true
+              kill_switch on
+              nmcli connection down "VPN: home only" || true
               ;;
             wg-split:up)
-              $iptables -D $rule 2>/dev/null || true
-              $nmcli connection down "VPN: everything" || true
+              kill_switch off
+              nmcli connection down "VPN: everything" || true
               ;;
           esac
         '';
@@ -304,11 +314,14 @@ in {
     wpa_passphrase=${config.sops.placeholder."hostapd/passphrase"}
   '';
 
-  # dnsmasq serves the AP (and lo); upstream DNS comes from NetworkManager via
+  # dnsmasq serves the AP; upstream DNS comes from NetworkManager via
   # resolvconf, so captive portals resolve through the hotel's DNS.
   services.resolved.enable = false;
   services.dnsmasq = {
     enable = true;
+    # Only for the AP: the router needs its own lookups to find the hub while
+    # the kill switch blocks dnsmasq's.
+    resolveLocalQueries = false;
     settings = {
       interface = "br-ap";
       # br-ap can appear after dnsmasq starts.

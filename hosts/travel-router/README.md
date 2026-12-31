@@ -59,9 +59,9 @@ change. Without the AP adapter, 5 GHz still runs.
      home DNS. If a hotel uses the same subnets and its login page or DNS
      fails, turn `wg-split` off.
    - **`wg-full`, "VPN: everything"**: all traffic exits via the hub; DNS
-     goes only to the hub. Kill switch: AP traffic can only leave via
-     `wg-full`, even if the tunnel drops or is turned off. Turn on
-     `wg-split` to lift it, e.g. to pass a captive portal, then switch back.
+     goes only to the hub. Kill switch: AP traffic, DNS lookups included, can
+     only leave via `wg-full`, even if the tunnel drops or is turned off. Turn
+     on `wg-split` to lift it, e.g. to pass a captive portal, then switch back.
      A reboot comes back on split.
 
 Hotels that block UDP break WireGuard; browsing still works on split.
