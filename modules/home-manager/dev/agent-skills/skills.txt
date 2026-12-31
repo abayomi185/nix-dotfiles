@@ -5,6 +5,7 @@ abayomi185/skills design-proposal
 abayomi185/skills explain-diff-html
 abayomi185/skills jira-ticket
 abayomi185/skills paste-rs
+abayomi185/skills reddit
 abayomi185/skills socratic-tutor
 abayomi185/skills uv-ruff
 builderio/skills visual-plan
