@@ -224,6 +224,8 @@ in {
   # Start again when wlan-ap comes back: a radio firmware crash removes the
   # interface, which stops hostapd.
   systemd.services.hostapd = {
+    # Otherwise hostapd makes the bridge, and this unit replaces it.
+    requires = ["br-ap-netdev.service"];
     after = ["br-ap-netdev.service"];
     wantedBy = ["sys-subsystem-net-devices-wlan\\x2dap.device"];
   };
@@ -234,6 +236,7 @@ in {
     device = "sys-subsystem-net-devices-wlan\\x2dap2g.device";
   in {
     description = "2.4 GHz access point";
+    requires = ["br-ap-netdev.service"];
     after = [device "br-ap-netdev.service"];
     bindsTo = [device];
     wantedBy = [device];
