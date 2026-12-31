@@ -201,12 +201,12 @@
       },
       "targets": [
         {
-          "expr": "rate(node_network_receive_bytes_total{job=\"travel-router-node\",device=~\"eth0|wlan-up|wlan-ap|wg-split|wg-full\"}[5m])",
+          "expr": "rate(node_network_receive_bytes_total{job=\"travel-router-node\",device=~\"eth0|wlan-up|br-ap|wg-split|wg-full\"}[5m])",
           "legendFormat": "{{device}} rx",
           "refId": "A"
         },
         {
-          "expr": "- rate(node_network_transmit_bytes_total{job=\"travel-router-node\",device=~\"eth0|wlan-up|wlan-ap|wg-split|wg-full\"}[5m])",
+          "expr": "- rate(node_network_transmit_bytes_total{job=\"travel-router-node\",device=~\"eth0|wlan-up|br-ap|wg-split|wg-full\"}[5m])",
           "legendFormat": "{{device}} tx",
           "refId": "B"
         }

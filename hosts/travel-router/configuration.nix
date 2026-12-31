@@ -1,9 +1,9 @@
 # Pi 4 travel router — system config.
 #
 # Topology:
-#   hotel WiFi → wlan-up (AWUS036ACS) ┐
-#   hotel ethernet → eth0 ────────────┴→ Pi (NAT) → wlan-ap (onboard, 2.4 GHz AP) → devices
-#                                         └→ wg-split / wg-full → YHLD-VPSR1 hub
+#   hotel WiFi → wlan-up (USB) ┐                    ┌ wlan-ap (onboard, 5 GHz) ┐
+#   hotel ethernet → eth0 ─────┴→ Pi (NAT) → br-ap ─┴ wlan-ap2g (USB, 2.4 GHz) ┴→ devices
+#                                  └→ wg-split / wg-full → YHLD-VPSR1 hub
 #
 # NetworkManager owns the uplinks and tunnels; Cockpit (https://travel-router)
 # is the phone UI. hostapd + dnsmasq own the AP. See ./README.md.
@@ -53,6 +53,8 @@
       // extraIPv4;
     ipv6.method = "disabled";
   };
+
+  ssid = "Airport-Travel";
 in {
   # ── Identity ───────────────────────────────────────────
   networking.hostName = "travel-router";
@@ -69,13 +71,9 @@ in {
   };
 
   # ── Radios ─────────────────────────────────────────────
-  # Onboard CYW43455 (brcmfmac) is the AP; the AWUS036ACS (in-kernel
-  # rtw88_8821au, mainline from 6.13) is the upstream client. It has
-  # open AP-mode bugs (lwfinger/rtw88#450) but works as a client, and its
-  # external antenna helps with weak hotel WiFi.
-  boot.kernelModules = ["rtw88_8821au"];
-
-  # Pi 4 USB shares a 1200 mA budget; the adapter peaks at ~500 mA.
+  # A radio does one band at a time, so there are three: the onboard CYW43455
+  # (brcmfmac) is the 5 GHz AP, one USB adapter the 2.4 GHz AP and another the
+  # uplink. See ./README.md for which goes where.
   hardware.raspberry-pi.config.all = {
     dt-overlays.disable-bt.enable = true;
     base-dt-params = {
@@ -98,17 +96,50 @@ in {
     };
   };
 
-  # Kernel names (eth0, wlanN) for ethernet; WiFi is renamed by driver so
-  # the AP and uplink don't swap between boots. .link files apply via udev.
+  # Kernel names (eth0, wlanN) for ethernet; WiFi is renamed so the radios
+  # don't swap between boots. .link files apply via udev, the first that matches.
   networking.usePredictableInterfaceNames = lib.mkForce false;
   systemd.network.links = {
     "10-wlan-ap" = {
       matchConfig.Driver = "brcmfmac";
       linkConfig.Name = "wlan-ap";
     };
-    "10-wlan-up" = {
-      matchConfig.Driver = "rtw88_8821au";
+    # By port, as the USB adapters are identical.
+    "10-wlan-ap2g" = {
+      matchConfig = {
+        Type = "wlan";
+        Path = "platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.1:*";
+      };
+      linkConfig.Name = "wlan-ap2g";
+    };
+    # Any adapter in any other port.
+    "20-wlan-up" = {
+      matchConfig = {
+        Type = "wlan";
+        OriginalName = "wlan*"; # not mon-up below
+      };
       linkConfig.Name = "wlan-up";
+    };
+  };
+
+  # rtw88 powers an adapter down when it is idle, and the T3U Nano sooner or
+  # later drops off USB as it wakes, until a reboot. An adapter with a monitor
+  # interface up is never idle.
+  systemd.services.wlan-up-awake = let
+    device = "sys-subsystem-net-devices-wlan\\x2dup.device";
+  in {
+    description = "Keep the uplink adapter awake";
+    after = [device];
+    bindsTo = [device];
+    wantedBy = [device];
+    path = [pkgs.iw pkgs.iproute2];
+    script = ''
+      [ -e /sys/class/net/mon-up ] || iw dev wlan-up interface add mon-up type monitor flags none
+      ip link set mon-up up
+    '';
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
     };
   };
 
@@ -116,10 +147,10 @@ in {
   networking.useDHCP = false;
   networking.dhcpcd.enable = false;
   # hostapd warns that a WiFi interface is both client and AP: false positive,
-  # NM drives wpa_supplicant over D-Bus and leaves wlan-ap unmanaged.
+  # NM drives wpa_supplicant over D-Bus and leaves the APs unmanaged.
   networking.networkmanager = {
     enable = true;
-    unmanaged = ["interface-name:wlan-ap"];
+    unmanaged = ["interface-name:wlan-ap*" "interface-name:br-ap" "interface-name:mon-up"];
     ensureProfiles = {
       environmentFiles = [config.sops.templates."nm-wireguard.env".path];
       profiles = {
@@ -157,7 +188,7 @@ in {
         source = pkgs.writeShellScript "vpn-exclusive" ''
           nmcli=${pkgs.networkmanager}/bin/nmcli
           iptables=${pkgs.iptables}/bin/iptables
-          rule="FORWARD -i wlan-ap ! -o wg-full -j REJECT"
+          rule="FORWARD -i br-ap ! -o wg-full -j REJECT"
           case "$1:$2" in
             wg-full:up)
               $iptables -C $rule 2>/dev/null || $iptables -I $rule
@@ -192,21 +223,27 @@ in {
 
   # ── AP: hostapd + dnsmasq ──────────────────────────────
   # Uncommon subnet so it doesn't clash with hotel networks.
-  networking.interfaces.wlan-ap.ipv4.addresses = [{inherit (ap) address prefixLength;}];
+  # hostapd adds each radio to the bridge, so devices can move between bands.
+  networking.bridges.br-ap.interfaces = [];
+  networking.interfaces.br-ap = {
+    ipv4.addresses = [{inherit (ap) address prefixLength;}];
+    # Made up. A bridge otherwise takes a radio's, so the gateway's would change
+    # as radios come and go.
+    macAddress = "02:00:00:00:fa:01";
+  };
 
   services.hostapd = {
     enable = true;
     radios.wlan-ap = {
-      # The radio does one band at a time: 2.4 GHz works with every device.
-      band = "2g";
-      channel = 1;
+      band = "5g";
+      # Non-DFS; brcmfmac AP fails on DFS channels.
+      channel = 36;
       countryCode = "GB";
-      # 20 MHz: 40 would take most of the crowded band.
-      wifi4.capabilities = ["SHORT-GI-20"];
-      # WiFi 5 is 5 GHz only.
-      wifi5.enable = false;
+      # Channel 36 pairs with 40 above it.
+      wifi4.capabilities = ["HT40+" "SHORT-GI-20" "SHORT-GI-40"];
       networks.wlan-ap = {
-        ssid = "Airport-Travel";
+        inherit ssid;
+        settings.bridge = "br-ap";
         authentication = {
           # brcmfmac AP does plain WPA2-PSK; SHA256/SAE need PMF it lacks.
           mode = "wpa2-sha1";
@@ -218,7 +255,54 @@ in {
 
   # Start again when wlan-ap comes back: a radio firmware crash removes the
   # interface, which stops hostapd.
-  systemd.services.hostapd.wantedBy = ["sys-subsystem-net-devices-wlan\\x2dap.device"];
+  systemd.services.hostapd = {
+    # Otherwise hostapd makes the bridge, and this unit replaces it.
+    requires = ["br-ap-netdev.service"];
+    after = ["br-ap-netdev.service"];
+    wantedBy = ["sys-subsystem-net-devices-wlan\\x2dap.device"];
+  };
+
+  # Its own service: the module runs every radio in one, which would take 5 GHz
+  # down when the USB adapter is missing.
+  systemd.services.hostapd-2g = let
+    device = "sys-subsystem-net-devices-wlan\\x2dap2g.device";
+  in {
+    description = "2.4 GHz access point";
+    requires = ["br-ap-netdev.service"];
+    after = [device "br-ap-netdev.service"];
+    bindsTo = [device];
+    wantedBy = [device];
+    # Not the template's restartUnits: that also starts a stopped unit, so a
+    # deploy without the adapter would wait for it and fail.
+    restartTriggers = [
+      config.sops.templates."hostapd-2g.conf".file
+      config.sops.secrets."hostapd/passphrase".sopsFileHash
+    ];
+    serviceConfig = {
+      ExecStart = "${config.services.hostapd.package}/bin/hostapd ${config.sops.templates."hostapd-2g.conf".path}";
+      Restart = "always";
+      RestartSec = 5;
+    };
+  };
+  # 20 MHz: 40 would take most of the crowded band.
+  sops.templates."hostapd-2g.conf".content = ''
+    interface=wlan-ap2g
+    bridge=br-ap
+    driver=nl80211
+    ssid=${ssid}
+    country_code=GB
+    ieee80211d=1
+    hw_mode=g
+    channel=1
+    ieee80211n=1
+    ht_capab=[SHORT-GI-20]
+    wmm_enabled=1
+    auth_algs=1
+    wpa=2
+    wpa_key_mgmt=WPA-PSK
+    rsn_pairwise=CCMP
+    wpa_passphrase=${config.sops.placeholder."hostapd/passphrase"}
+  '';
 
   # dnsmasq serves the AP (and lo); upstream DNS comes from NetworkManager via
   # resolvconf, so captive portals resolve through the hotel's DNS.
@@ -226,8 +310,8 @@ in {
   services.dnsmasq = {
     enable = true;
     settings = {
-      interface = "wlan-ap";
-      # wlan-ap can appear after dnsmasq starts.
+      interface = "br-ap";
+      # br-ap can appear after dnsmasq starts.
       bind-dynamic = true;
       domain-needed = true;
       bogus-priv = true;
@@ -256,7 +340,7 @@ in {
   # wlan-up or a wg-* tunnel.
   networking.nat = {
     enable = true;
-    internalInterfaces = ["wlan-ap"];
+    internalInterfaces = ["br-ap"];
   };
 
   # SSH (key-only) everywhere: first boot needs it over eth0 before the
@@ -265,7 +349,7 @@ in {
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [22];
-    interfaces.wlan-ap = {
+    interfaces.br-ap = {
       allowedTCPPorts = [53 80 config.services.cockpit.port];
       allowedUDPPorts = [53 67];
     };
