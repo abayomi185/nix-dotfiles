@@ -106,12 +106,15 @@ in {
     };
     # By port, as the USB adapters are identical.
     "10-wlan-ap2g" = {
-      matchConfig.Path = "platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.1:*";
+      matchConfig = {
+        Type = "wlan";
+        Path = "platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.1:*";
+      };
       linkConfig.Name = "wlan-ap2g";
     };
     # Any adapter in any other port.
     "20-wlan-up" = {
-      matchConfig.Driver = "rtw88_*";
+      matchConfig.Type = "wlan";
       linkConfig.Name = "wlan-up";
     };
   };
@@ -120,7 +123,7 @@ in {
   networking.useDHCP = false;
   networking.dhcpcd.enable = false;
   # hostapd warns that a WiFi interface is both client and AP: false positive,
-  # NM drives wpa_supplicant over D-Bus and leaves wlan-ap unmanaged.
+  # NM drives wpa_supplicant over D-Bus and leaves the APs unmanaged.
   networking.networkmanager = {
     enable = true;
     unmanaged = ["interface-name:wlan-ap*" "interface-name:br-ap"];
@@ -198,7 +201,12 @@ in {
   # Uncommon subnet so it doesn't clash with hotel networks.
   # hostapd adds each radio to the bridge, so devices can move between bands.
   networking.bridges.br-ap.interfaces = [];
-  networking.interfaces.br-ap.ipv4.addresses = [{inherit (ap) address prefixLength;}];
+  networking.interfaces.br-ap = {
+    ipv4.addresses = [{inherit (ap) address prefixLength;}];
+    # Made up. A bridge otherwise takes a radio's, so the gateway's would change
+    # as radios come and go.
+    macAddress = "02:00:00:00:fa:01";
+  };
 
   services.hostapd = {
     enable = true;
@@ -240,6 +248,12 @@ in {
     after = [device "br-ap-netdev.service"];
     bindsTo = [device];
     wantedBy = [device];
+    # Not the template's restartUnits: that also starts a stopped unit, so a
+    # deploy without the adapter would wait for it and fail.
+    restartTriggers = [
+      config.sops.templates."hostapd-2g.conf".file
+      config.sops.secrets."hostapd/passphrase".sopsFileHash
+    ];
     serviceConfig = {
       ExecStart = "${config.services.hostapd.package}/bin/hostapd ${config.sops.templates."hostapd-2g.conf".path}";
       Restart = "always";
@@ -247,27 +261,24 @@ in {
     };
   };
   # 20 MHz: 40 would take most of the crowded band.
-  sops.templates."hostapd-2g.conf" = {
-    restartUnits = ["hostapd-2g.service"];
-    content = ''
-      interface=wlan-ap2g
-      bridge=br-ap
-      driver=nl80211
-      ssid=${ssid}
-      country_code=GB
-      ieee80211d=1
-      hw_mode=g
-      channel=1
-      ieee80211n=1
-      ht_capab=[SHORT-GI-20]
-      wmm_enabled=1
-      auth_algs=1
-      wpa=2
-      wpa_key_mgmt=WPA-PSK
-      rsn_pairwise=CCMP
-      wpa_passphrase=${config.sops.placeholder."hostapd/passphrase"}
-    '';
-  };
+  sops.templates."hostapd-2g.conf".content = ''
+    interface=wlan-ap2g
+    bridge=br-ap
+    driver=nl80211
+    ssid=${ssid}
+    country_code=GB
+    ieee80211d=1
+    hw_mode=g
+    channel=1
+    ieee80211n=1
+    ht_capab=[SHORT-GI-20]
+    wmm_enabled=1
+    auth_algs=1
+    wpa=2
+    wpa_key_mgmt=WPA-PSK
+    rsn_pairwise=CCMP
+    wpa_passphrase=${config.sops.placeholder."hostapd/passphrase"}
+  '';
 
   # dnsmasq serves the AP (and lo); upstream DNS comes from NetworkManager via
   # resolvconf, so captive portals resolve through the hotel's DNS.

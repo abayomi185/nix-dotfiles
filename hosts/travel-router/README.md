@@ -84,8 +84,8 @@ VPN was down.
 `hosts/travel-router/configuration.nix`:
 
 - **SSID**: the `ssid` binding at the top, `"Airport-Travel"` on both bands.
-- **5 GHz channel**: `services.hostapd.radios.wlan-ap`, 36. Keep to non-DFS
-  channels (36–48): AP mode fails on the others.
+- **5 GHz channel**: `services.hostapd.radios.wlan-ap`, 36. Use 36 or
+  44: `HT40+` needs the channel above, and AP mode fails on DFS channels.
 - **2.4 GHz channel**: the `hostapd-2g.conf` template, 1. Use 1, 6 or 11.
 - **AP subnet**: the `ap` binding at the top. Uncommon range so it doesn't
   clash with hotel networks.
@@ -168,7 +168,7 @@ The root partition expands on first boot.
 
 ## First boot
 
-1. Plug in the adapter and ethernet (any DHCP network), power on. The
+1. Plug in the USB adapters and ethernet (any DHCP network), power on. The
    first boot resizes root and reboots.
 2. Copy the SOPS key so secrets decrypt (`<ip>`: the Pi's ethernet IP
    from the DHCP leases, or `travel-router.local`), then deploy:
