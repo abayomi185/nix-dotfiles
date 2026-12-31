@@ -175,6 +175,14 @@ in {
       ]
       ++ map (label: "--node-label=${label}") pNodeLabels
       ++ map (taint: "--node-taint=${taint}") pNodeTaints;
+    # Stop the pods before the node goes down. Otherwise the network goes first
+    # and the shutdown hangs on their NFS mounts. The period, minus 10 s for
+    # critical pods, has to outlast the pods' own grace periods (Traefik: 60 s),
+    # or their mounts are not waited for.
+    gracefulNodeShutdown = {
+      enable = true;
+      shutdownGracePeriod = "90s";
+    };
     serverAddr =
       if pK3sServerId != ""
       then

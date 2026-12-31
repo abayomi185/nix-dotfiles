@@ -19,6 +19,11 @@
     role = "agent";
     tokenFile = config.sops.secrets.k3s_token.path;
     serverAddr = "https://knode1.internal.yomitosh.media:6443";
+    # As in hosts/knode: release NFS (over wg0) before the network goes.
+    gracefulNodeShutdown = {
+      enable = true;
+      shutdownGracePeriod = "90s";
+    };
     extraFlags = [
       "--node-ip=10.13.13.1"
       "--flannel-iface=wg0"
