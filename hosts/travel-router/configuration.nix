@@ -136,7 +136,7 @@ in {
     wantedBy = [device];
     path = [pkgs.iw pkgs.iproute2];
     script = ''
-      iw dev wlan-up interface add mon-up type monitor flags none
+      [ -e /sys/class/net/mon-up ] || iw dev wlan-up interface add mon-up type monitor flags none
       ip link set mon-up up
     '';
     serviceConfig = {
