@@ -44,6 +44,8 @@ Git worktrees: create them in a sibling `<repo>.wt/` dir next to the repo, e.g. 
 
 Gamebox (`gamebox.internal.yomitosh.media`) is my gaming PC and is not always online, so failed SonaMesh `gamebox` routes are expected: do not flag them.
 
+Sites needing my login (eBay, X etc.): use the `chrome-devtools` MCP, not the T3 preview browser. It drives a separate Chrome profile signed in as me. If port 9333 is not listening, start it: `open -gna "Google Chrome" --args --remote-debugging-port=9333 --user-data-dir="$HOME/.agent-chrome"` (takes a few seconds). Work in your own tab and close it after. Ask before posting, messaging, bidding or buying. If a site is signed out, ask me to sign in there.
+
 Homelab SSH: you can SSH into `yom@yhld-serv1.internal.yomitosh.media` (NixOS host running the guests; use root/sudo only when required), `root@pve-firewall.internal.yomitosh.media` (Proxmox firewall host), `ml@machine-learning.internal.yomitosh.media` and `yomi@mac-studio-2.internal.yomitosh.media` (Mac Studio). Read-only by default: inspect freely, but make no changes unless I explicitly ask.
 
 Homelab context: `~/nix-dotfiles` holds declarative Nix configs for these hosts; `~/h-projek/homelab` is the source of truth for physical inventory, topology, networking and ops notes. Read them when you need context. `~/s-projek/home-ops` holds the k3s apps (Flux); a service's notes for agents (URL, API, gotchas) are in `apps/production/<category>/<app>/README.md`. Read that README before using the service.
