@@ -8,6 +8,7 @@ abayomi185/skills paste-rs
 abayomi185/skills reddit
 abayomi185/skills socratic-tutor
 abayomi185/skills uv-ruff
+abayomi185/skills x
 builderio/skills visual-plan
 builderio/skills visual-recap
 cursor/plugins unslop
