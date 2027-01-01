@@ -73,7 +73,7 @@
     };
 
     sonamesh = {
-      url = "git+ssh://git@github.com/abayomi185/sonamesh.git?rev=143520a9a27145a67462739030a52a7ec4c1fdb0&shallow=1";
+      url = "git+ssh://git@github.com/abayomi185/sonamesh.git?rev=70f64342d99f284267d5089397f2119ec2dc5999&shallow=1";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
