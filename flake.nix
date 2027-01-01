@@ -248,25 +248,6 @@
           outputs.nixosModules.sops
         ];
       };
-
-      vm-game = inputs.nixpkgs-stable.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {inherit inputs outputs;};
-        modules = [
-          # > Our main nixos configuration file <
-          ./hosts/game/configuration.nix
-          sops-nix.nixosModules.sops
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useUserPackages = true;
-            home-manager.extraSpecialArgs = {inherit inputs outputs;};
-            home-manager.users.game = import ./hosts/game/home.nix;
-            home-manager.sharedModules = [
-              inputs.sops-nix.homeManagerModules.sops
-            ];
-          }
-        ];
-      };
     };
 
     # Kubernetes cluster definition
@@ -433,15 +414,6 @@
     # Standalone home-manager configuration entrypoint
     # Available through 'home-manager --flake .#your-username@your-hostname'
     homeConfigurations = {
-      "yomi@A-MacBook-Pro-eth" = home-manager.lib.homeManagerConfiguration {
-        pkgs = inputs.nixpkgs-stable.legacyPackages.aarch64-darwin; # Home-manager requires 'pkgs' instance
-        extraSpecialArgs = {inherit inputs outputs;};
-        modules = [
-          ./hosts/mstdo/home.nix
-          inputs.sops-nix.homeManagerModules.sops
-        ];
-      };
-
       "yomi@MacBook-Pro-14" = home-manager.lib.homeManagerConfiguration {
         pkgs = inputs.nixpkgs-unstable.legacyPackages.aarch64-darwin;
         extraSpecialArgs = {inherit inputs outputs;};

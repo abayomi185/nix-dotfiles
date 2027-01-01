@@ -59,7 +59,6 @@ nix shell nixpkgs#nixos-rebuild -c nixos-rebuild switch \
  #            agent-host
 
 # Rebuild home-manager standalone config
-home-manager switch --flake .#yomi@A-MacBook-Pro-eth
 home-manager switch --flake .#yomi@MacBook-Pro-14
 
 # Evaluate a specific config without building (fast syntax/type check)
@@ -81,7 +80,7 @@ nix run .#unifi -- apply
 
 ## Linting
 
-No CI pipeline or pre-commit hooks exist. Linters are available in the dev
+No lint CI or pre-commit hooks exist. Linters are available in the dev
 environment (via Neovim) but have no project-level config files:
 
 ```bash
@@ -98,9 +97,14 @@ statix fix <file.nix>
 
 ## Testing
 
-There is no formal test suite. Validation is done by building/evaluating:
+`scripts/check-hosts` evaluates every host without building. CI runs it on each PR
+with placeholder secrets (`--stub`), which skips sonamesh, so run it without
+`--stub` after touching sonamesh or adding secrets.
 
 ```bash
+# Evaluate every host
+scripts/check-hosts
+
 # Dry-run build to check for evaluation errors
 nixos-rebuild dry-build --flake .#<hostname>
 
