@@ -6,6 +6,7 @@
     # Brews - See ../../modules/darwin/brews/default.nix
     outputs.darwinModules.brews.group_awsDev
     outputs.darwinModules.brews.group_mobileDev
+    outputs.darwinModules.brews.asimov
     outputs.darwinModules.brews.hf
     outputs.darwinModules.brews.imagemagick
     outputs.darwinModules.brews.omlx

@@ -4,6 +4,7 @@
   group_awsDev = import ./groups/aws-dev.nix;
   group_azureDev = import ./groups/azure-dev.nix;
 
+  asimov = import ./asimov.nix;
   docker = import ./docker.nix;
   elevenlabs = import ./elevenlabs.nix;
   hf = import ./hf.nix;
