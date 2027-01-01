@@ -5,13 +5,12 @@
   # Not `brew services`: its cached runs find new folders through Spotlight,
   # which never indexes hidden ones such as ~/.t3.
   launchd.user.agents.asimov.serviceConfig = {
-    ProgramArguments = ["${config.homebrew.prefix}/bin/asimov" "--no-read-cache" "--quiet"];
+    ProgramArguments = ["${config.homebrew.prefix}/bin/asimov" "--no-read-cache"];
     StartCalendarInterval = [
       {
         Hour = 12;
         Minute = 0;
       }
     ];
-    ProcessType = "Background";
   };
 }
