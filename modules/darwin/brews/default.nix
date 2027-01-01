@@ -5,6 +5,7 @@
   group_azureDev = import ./groups/azure-dev.nix;
 
   asimov = import ./asimov.nix;
+  chrome-devtools-mcp = import ./chrome-devtools-mcp.nix;
   docker = import ./docker.nix;
   elevenlabs = import ./elevenlabs.nix;
   hf = import ./hf.nix;
