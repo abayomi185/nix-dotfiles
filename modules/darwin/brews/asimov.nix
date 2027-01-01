@@ -13,4 +13,14 @@
       }
     ];
   };
+
+  # OrbStack mounts its containers and VMs in ~/OrbStack. Markers
+  # (CACHEDIR.TAG) are only on by default when there is no config file.
+  home-manager.users.${config.system.primaryUser}.xdg.configFile."asimov/config".text = ''
+    [markers]
+    enabled = true
+
+    [skip_paths]
+    extra = ~/OrbStack
+  '';
 }
