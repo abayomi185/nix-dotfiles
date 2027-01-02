@@ -270,7 +270,8 @@ Nix multi-line strings.
 
 ### `inherit`
 
-Use `inherit` only for forwarding arguments (e.g., `specialArgs`):
+Use `inherit` to forward arguments and same-named attributes (statix enforces it):
 ```nix
 specialArgs = {inherit inputs outputs;};
+i18n = {inherit defaultLocale;};
 ```
