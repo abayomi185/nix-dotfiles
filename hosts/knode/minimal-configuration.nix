@@ -1,9 +1,4 @@
-{
-  lib,
-  modulesPath,
-  pDiskDevice ? "/dev/sda",
-  ...
-}: let
+{modulesPath, ...}: let
   timeZone = "Europe/London";
   defaultLocale = "en_GB.UTF-8";
 in {
@@ -25,7 +20,7 @@ in {
   time.timeZone = timeZone;
 
   i18n = {
-    defaultLocale = defaultLocale;
+    inherit defaultLocale;
     extraLocaleSettings = {
       LC_ADDRESS = defaultLocale;
       LC_IDENTIFICATION = defaultLocale;

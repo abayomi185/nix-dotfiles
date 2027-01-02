@@ -1,6 +1,4 @@
-{config, ...}: let
-  palette = config.colorScheme.palette;
-  betterTransition = "all 0.3s cubic-bezier(.55,-0.68,.48,1.682)";
+let
   fontSizeSmall = "8px";
   fontSize = "12px";
   fontSizeLarge = "16px";

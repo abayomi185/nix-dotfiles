@@ -159,8 +159,7 @@ in {
       lovelace.dashboards =
         lib.mapAttrs (slug: p: {
           mode = "yaml";
-          title = p.title;
-          icon = p.icon;
+          inherit (p) title icon;
           show_in_sidebar = true;
           require_admin = p.admin;
           filename = "panels/${slug}.yaml";
@@ -179,7 +178,7 @@ in {
       file = pkgs.writeText "${slug}.yaml" (builtins.toJSON {
         strategy = {
           type = "iframe";
-          url = p.url;
+          inherit (p) url;
         };
       });
     in "L+ /var/lib/hass/panels/${slug}.yaml - - - - ${file}")

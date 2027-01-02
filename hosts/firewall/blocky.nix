@@ -42,7 +42,7 @@ in {
 
       # Bootstrap DNS — Blocky uses this to resolve blocklist URLs at startup,
       # bypassing the normal upstream chain to avoid a chicken-and-egg problem.
-      bootstrapDns = bootstrapDns;
+      inherit bootstrapDns;
 
       # Blocklists — StevenBlack unified hosts file (~84K entries).
       # Only hosts-compatible lists (domain → 0.0.0.0); not adblock syntax.

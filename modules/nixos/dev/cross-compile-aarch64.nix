@@ -45,7 +45,6 @@
 #
 # No-op on aarch64 hosts (where native aarch64 builds are used).
 {
-  config,
   lib,
   pkgs,
   ...

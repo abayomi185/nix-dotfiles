@@ -105,7 +105,7 @@ in {
   time.timeZone = timeZone;
 
   i18n = {
-    defaultLocale = defaultLocale;
+    inherit defaultLocale;
     extraLocaleSettings = {
       LC_ADDRESS = defaultLocale;
       LC_IDENTIFICATION = defaultLocale;

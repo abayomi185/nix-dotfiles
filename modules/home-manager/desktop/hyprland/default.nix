@@ -1,4 +1,4 @@
-{inputs, ...}: {
+{...}: {
   imports = [
     # inputs.hyprland.homeManagerModules.default # To use hyprland flake from the hyprland repo
 
