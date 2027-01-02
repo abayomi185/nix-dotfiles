@@ -159,10 +159,44 @@
         import ./pkgs {inherit pkgs;}
     );
 
-    # VM tests, run with 'nix build .#checks.x86_64-linux.<name>'
-    checks.x86_64-linux = {
-      yhld-serv1 = import ./hosts/yhld-serv1/test.nix {inherit inputs outputs;};
-    };
+    # 'nix flake check' evaluates every NixOS host and builds the checks below
+    checks = forAllSystems (
+      system: let
+        pkgs = inputs.nixpkgs-stable.legacyPackages.${system};
+        inherit (pkgs) lib;
+      in
+        {
+          # Also run by CI, so it must not touch the private inputs
+          lint =
+            pkgs.runCommand "lint" {
+              nativeBuildInputs = with pkgs; [alejandra deadnix shellcheck statix];
+            } ''
+              cd ${self}
+              fail=0
+              generated=pkgs/_sources
+              alejandra --check --exclude ./$generated . || fail=1
+              deadnix --fail --exclude $generated -- . || fail=1
+              statix check . || fail=1
+              # yabai scripts are vendored
+              find . -name '*.sh' -not -path '*/yabai/*' -exec shellcheck {} + || fail=1
+              if grep -rnE 'with (lib|config);' --include='*.nix' .; then
+                echo "Name the attributes (lib.x, config.x) rather than opening the whole scope"
+                fail=1
+              fi
+              [ $fail = 0 ] && touch $out
+            '';
+
+          # 'nix flake check' skips these outputs; evaluate them without building
+          eval-hosts = pkgs.writeText "eval-hosts" (lib.concatMapStringsSep "\n"
+            (drv: builtins.unsafeDiscardStringContext drv.drvPath)
+            (lib.mapAttrsToList (_: h: h.config.system.build.toplevel) self.darwinConfigurations
+              ++ lib.mapAttrsToList (_: h: h.activationPackage) self.homeConfigurations));
+        }
+        # VM tests, run with 'nix build .#checks.x86_64-linux.<name>'
+        // lib.optionalAttrs (system == "x86_64-linux") {
+          yhld-serv1 = import ./hosts/yhld-serv1/test.nix {inherit inputs outputs;};
+        }
+    );
 
     # Formatter for your nix files, available through 'nix fmt'
     # Other options beside 'alejandra' include 'nixpkgs-fmt'
