@@ -177,8 +177,7 @@
               alejandra --check --exclude ./$generated . || fail=1
               deadnix --fail --exclude $generated -- . || fail=1
               statix check . || fail=1
-              # yabai scripts are vendored
-              find . -name '*.sh' -not -path '*/yabai/*' -exec shellcheck {} + || fail=1
+              find . -name '*.sh' -exec shellcheck {} + || fail=1
               if grep -rnE 'with (lib|config);' --include='*.nix' .; then
                 echo "Name the attributes (lib.x, config.x) rather than opening the whole scope"
                 fail=1
