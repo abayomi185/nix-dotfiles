@@ -31,10 +31,6 @@ hyper - q : yabai -m window --swap west
 hyper - e : yabai -m window --swap north
 hyper - 0x21 : yabai -m window --swap east # 0x21 is the "[" key
 
-## send window to monitor and follow focus
-# hyper - u : /Users/yomi/.config/custom-scripts/moveWindowLeftAndFollowFocus.sh
-# hyper - p : /Users/yomi/.config/custom-scripts/moveWindowRightAndFollowFocus.sh
-
 ## focus display
 ctrl + cmd - 1 : yabai -m window --display 1 yabai -m display --focus 1
 ctrl + cmd - 2 : yabai -m window --display 2 yabai -m display --focus 2
@@ -75,14 +71,6 @@ hyper - 4 : yabai -m space --mirror y-axis
 shift + lalt + lcmd + ctrl + ralt - 1 : yabai -m query --spaces --space | jq -re ".index" | xargs -I {} bash -c "if [[ '{}' = '1' ]]; then yabai -m window --space 2; elif [[ '{}' = '2' ]]; then yabai -m window --space 1; fi"
 shift + lalt + lcmd + ctrl + ralt - 2 : yabai -m query --spaces --space | jq -re ".index" | xargs -I {} bash -c "if [[ '{}' = '3' ]]; then yabai -m window --space 4; elif [[ '{}' = '4' ]]; then yabai -m window --space 3; fi"
 shift + lalt + lcmd + ctrl + ralt - 3 : yabai -m query --spaces --space | jq -re ".index" | xargs -I {} bash -c "if [[ '{}' = '5' ]]; then yabai -m window --space 6; elif [[ '{}' = '6' ]]; then yabai -m window --space 5; fi"
-
-# show next space per display
-#hyper - 1 : /Users/yomi/.config/custom-scripts/switchAndFocus.sh 1
-#hyper - 2 : /Users/yomi/.config/custom-scripts/switchAndFocus.sh 2
-#hyper - 3 : /Users/yomi/.config/custom-scripts/switchAndFocus.sh 3
-ctrl + alt + cmd + lshift - 1 : /Users/yomi/.config/custom-scripts/switchAndFocusSIP.sh 1
-ctrl + alt + cmd + lshift - 2 : /Users/yomi/.config/custom-scripts/switchAndFocusSIP.sh 2
-ctrl + alt + cmd + lshift - 3 : /Users/yomi/    .config/custom-scripts/switchAndFocusSIP.sh 3
 
 ## toggle window fullscreen zoom
 hyper - f : yabai -m window --toggle zoom-fullscreen

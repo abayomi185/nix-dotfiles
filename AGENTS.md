@@ -21,7 +21,7 @@ shell scripts, Lua, YAML, and JSON.
 # Format all Nix files (uses Alejandra)
 nix fmt
 
-# Check flake validity
+# Lint and evaluate every host (run before committing)
 nix flake check
 
 # Update all flake inputs
@@ -81,18 +81,17 @@ nix run .#unifi -- apply
 
 ## Linting
 
-No CI pipeline or pre-commit hooks exist. Linters are available in the dev
-environment (via Neovim) but have no project-level config files:
+`nix flake check` runs the linters below over the whole repo; `statix.toml` holds
+the disabled rules. To fix findings:
 
 ```bash
 # Format Nix files
 nix fmt
 
-# Find dead code in Nix files
-deadnix <file.nix>
+# Remove dead code
+deadnix --edit <file.nix>
 
-# Lint Nix files for anti-patterns
-statix check <file.nix>
+# Fix anti-patterns
 statix fix <file.nix>
 ```
 
@@ -104,8 +103,12 @@ There is no formal test suite. Validation is done by building/evaluating:
 # Dry-run build to check for evaluation errors
 nixos-rebuild dry-build --flake .#<hostname>
 
-# Check the full flake (evaluates all outputs)
+# Lint (alejandra, statix, deadnix, shellcheck) and evaluate every host.
+# Run before every commit; fix findings rather than silencing them.
 nix flake check
+
+# Lint only (also runs in CI, which cannot evaluate hosts: private inputs)
+nix build .#checks.$(nix eval --raw --impure --expr builtins.currentSystem).lint -L
 ```
 
 ## Secrets Management
@@ -267,7 +270,8 @@ Nix multi-line strings.
 
 ### `inherit`
 
-Use `inherit` only for forwarding arguments (e.g., `specialArgs`):
+Use `inherit` to forward arguments and same-named attributes (statix enforces it):
 ```nix
 specialArgs = {inherit inputs outputs;};
+i18n = {inherit defaultLocale;};
 ```

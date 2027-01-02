@@ -71,7 +71,7 @@ in
           8192 # vdb: pool `yhlp-fast1`
           512 # vdc: pool `yhlp-bulk1`
         ];
-        fileSystems = (import ./storage.nix).fileSystems;
+        inherit (import ./storage.nix) fileSystems;
       };
 
       # The second test NIC stands in for the X520 port.

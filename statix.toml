@@ -1,0 +1,3 @@
+# Style-only lints that fight the flat `a.b = …;` layout used across hosts
+disabled = ["repeated_keys", "empty_pattern"]
+ignore = ["pkgs/_sources"]
